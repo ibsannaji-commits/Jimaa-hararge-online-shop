@@ -155,7 +155,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     name: 'Liyyu',
     description: 'Jimaa filatamaa adda ta’e kan qulqullina guddaan qophaa’u. Baala qallaa fi dhandhama suuta deemu qaba.',
     origin: 'Harargee',
-    image_url: '/src/assets/images/hero_hararghe_khat_1793212059551.jpg',
+    image_url: '/assets/aistudio/f7f71e07d82ded56c375e768339eb271_2_c0ec3936.jpg',
     is_available: true,
     product_variants: [
       {
@@ -184,7 +184,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     name: 'Maxxagasha',
     description: 'Gosa jimaa qunxurroo bareedaa fi jabaataa qabu. Yeroo dheeraaf qulqullina isaa eeggatee tura.',
     origin: 'Harargee',
-    image_url: '/src/assets/images/khat_shafaa_madhichoo_1793212059850.jpg',
+    image_url: '/assets/aistudio/799e910e2333182d6f4e30c2a8eab8e7_2_0b2cac53.jpg',
     is_available: true,
     product_variants: [
       {
@@ -365,3 +365,34 @@ using (
   )
 );
 `;
+
+export const AVAILABLE_PRODUCT_IMAGES = [
+  {
+    url: '/assets/aistudio/f7f71e07d82ded56c375e768339eb271_2_c0ec3936.jpg',
+    label: 'Qunxurroo Diimaa / Liyyu (User Photo 1)'
+  },
+  {
+    url: '/assets/aistudio/799e910e2333182d6f4e30c2a8eab8e7_2_0b2cac53.jpg',
+    label: 'Hidhata Dheeraa / Maxxagasha (User Photo 2)'
+  },
+  {
+    url: '/src/assets/images/khat_shafaa_madhichoo_1793212059850.jpg',
+    label: 'Shafaa Madhichoo'
+  },
+  {
+    url: '/src/assets/images/khat_shafaa_booke_1793212060988.jpg',
+    label: 'Shafaa Booke'
+  },
+  {
+    url: '/src/assets/images/khat_tacoree_1793212061095.jpg',
+    label: 'Tacoree'
+  },
+  {
+    url: '/src/assets/images/khat_galamsoo_1793212061178.jpg',
+    label: 'Galamsoo'
+  },
+  {
+    url: '/src/assets/images/hero_hararghe_khat_1793212059551.jpg',
+    label: 'Harargee Khat Bundle'
+  }
+];

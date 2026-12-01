@@ -36,8 +36,23 @@ export async function fetchProducts(): Promise<Product[]> {
   }
 
   try {
-    const parsed = JSON.parse(stored);
-    return parsed;
+    const parsed: Product[] = JSON.parse(stored);
+    let updated = false;
+    const synced = parsed.map(p => {
+      if (p.id === 'jh-005' && (!p.image_url || p.image_url.includes('hero_hararghe_khat'))) {
+        updated = true;
+        return { ...p, image_url: '/assets/aistudio/f7f71e07d82ded56c375e768339eb271_2_c0ec3936.jpg' };
+      }
+      if (p.id === 'jh-006' && (!p.image_url || p.image_url.includes('khat_shafaa_madhichoo'))) {
+        updated = true;
+        return { ...p, image_url: '/assets/aistudio/799e910e2333182d6f4e30c2a8eab8e7_2_0b2cac53.jpg' };
+      }
+      return p;
+    });
+    if (updated) {
+      localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(synced));
+    }
+    return synced;
   } catch {
     return INITIAL_PRODUCTS;
   }

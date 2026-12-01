@@ -85,8 +85,26 @@ export const Hero: React.FC<HeroProps> = ({ lang, onExplore, onInquire }) => {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent"></div>
               
+              {/* Floating authentic bundle thumbnail previews */}
+              <div className="absolute top-4 right-4 flex items-center gap-2 bg-black/55 backdrop-blur-md p-1.5 rounded-xl border border-white/20 shadow-sm">
+                <img
+                  src="/assets/aistudio/f7f71e07d82ded56c375e768339eb271_2_c0ec3936.jpg"
+                  alt="Hararghe fresh red khat"
+                  className="w-9 h-9 rounded-lg object-cover border border-white/40"
+                />
+                <img
+                  src="/assets/aistudio/799e910e2333182d6f4e30c2a8eab8e7_2_0b2cac53.jpg"
+                  alt="Hararghe khat bundle"
+                  className="w-9 h-9 rounded-lg object-cover border border-white/40"
+                />
+                <div className="px-2 text-[10px] text-white font-medium pr-1">
+                  <span className="block text-[#f0d494] font-bold">{lang === 'om' ? 'Qunxurroo Dhugaa' : 'Authentic Shoots'}</span>
+                  <span className="text-[9px] text-white/80">Harargee</span>
+                </div>
+              </div>
+
               {/* Overlay note on bottom */}
-              <div className="absolute bottom-4 left-4 right-4 text-white p-3.5 bg-black/40 backdrop-blur-md rounded-xl border border-white/20">
+              <div className="absolute bottom-4 left-4 right-4 text-white p-3.5 bg-black/55 backdrop-blur-md rounded-xl border border-white/20">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#f0d494] mb-0.5">
                   <MapPin className="w-3.5 h-3.5" />
                   <span>Harargee ➔ Finfinnee</span>
