@@ -1,0 +1,128 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Global safety net - default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        ('phone_number' in request.auth.token && request.auth.token.phone_number != null)
+      );
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'ibsannaji@gmail.com';
+    }
+
+    // Phase 9 Private Identity Verification Documents (ID photo / trade license image <= 5 MB).
+    // Readable and deletable strictly by SUPER_ADMIN ONLY (never public, never exposed in Seller Profile).
+    match /identity_docs/{userId}/{fileName} {
+      allow read: if isSuperAdmin();
+      allow create, update: if isVerifiedUser()
+        && request.auth.uid == userId
+        && request.resource != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|jpg|webp|gif)');
+      allow delete: if isSuperAdmin();
+    }
+
+    // Registration Telebirr screenshot proofs stored in a private path.
+    // Only the owning user and SUPER_ADMIN can read; only verified owner can upload images <= 5 MB.
+    match /registration_proofs/{userId}/{fileName} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
+      allow create, update: if isVerifiedUser()
+        && request.auth.uid == userId
+        && request.resource != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|jpg|webp|gif)');
+      allow delete: if isSuperAdmin();
+    }
+
+    // Order payment & payout screenshots stored in a private path.
+    // Only the payment owner (customer or supplier) and SUPER_ADMIN can read; only SUPER_ADMIN can upload/delete.
+    match /payment_proofs/{ownerUid}/{fileName} {
+      allow read: if isSignedIn() && (request.auth.uid == ownerUid || isSuperAdmin());
+      allow create, update: if isSuperAdmin()
+        && request.resource != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|jpg|webp|gif)');
+      allow delete: if isSuperAdmin();
+    }
+
+    // P2P listing product photos uploaded by verified seller (images only, max 5 MB).
+    // Readable by authenticated/marketplace visitors for approved listings; writable only by owning seller.
+    match /p2p_listings/{sellerUid}/{fileName} {
+      allow read: if true;
+      allow create, update: if isVerifiedUser()
+        && request.auth.uid == sellerUid
+        && request.resource != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|jpg|webp|gif)');
+      allow delete: if isVerifiedUser() && (request.auth.uid == sellerUid || isSuperAdmin());
+    }
+
+    // P2P escrow payment screenshots uploaded by buyer (strictly private to buyer & SUPER_ADMIN).
+    match /p2p_escrow_proofs/{buyerUid}/{fileName} {
+      allow read: if isSignedIn() && (request.auth.uid == buyerUid || isSuperAdmin());
+      allow create, update: if isVerifiedUser()
+        && request.auth.uid == buyerUid
+        && request.resource != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|jpg|webp|gif)');
+      allow delete: if isSuperAdmin();
+    }
+
+    // Coin purchase Telebirr/EBIRR screenshots uploaded by user (strictly private to owner & SUPER_ADMIN).
+    match /coin_purchase_proofs/{userId}/{fileName} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
+      allow create, update: if isVerifiedUser()
+        && request.auth.uid == userId
+        && request.resource != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|jpg|webp|gif)');
+      allow delete: if isSuperAdmin();
+    }
+
+    // Phase 8 Basmati Media Gallery files (photos <= 10 MB jpg/png/webp; videos <= 50 MB mp4).
+    // Firestore /basmati_media gates visibility of PENDING/REJECTED/hidden items; Storage serves approved URLs.
+    match /basmati_media/{uploaderUid}/{fileName} {
+      allow read: if true;
+      allow create, update: if isVerifiedUser()
+        && request.auth.uid == uploaderUid
+        && request.resource != null
+        && fileName.matches('.*\\.(jpg|jpeg|png|webp|mp4|JPG|JPEG|PNG|WEBP|MP4)$')
+        && (
+          (
+            request.resource.contentType.matches('image/(jpeg|jpg|png|webp)') &&
+            request.resource.size <= 10 * 1024 * 1024
+          ) ||
+          (
+            request.resource.contentType == 'video/mp4' &&
+            request.resource.size <= 50 * 1024 * 1024
+          )
+        );
+      allow delete: if isVerifiedUser() && (request.auth.uid == uploaderUid || isSuperAdmin());
+    }
+
+    // Compressed thumbnails / video poster frames generated client-side for slow 3G gallery loading (max 2 MB).
+    match /basmati_media_thumbs/{uploaderUid}/{fileName} {
+      allow read: if true;
+      allow create, update: if isVerifiedUser()
+        && request.auth.uid == uploaderUid
+        && request.resource != null
+        && fileName.matches('.*\\.(jpg|jpeg|png|webp|JPG|JPEG|PNG|WEBP)$')
+        && request.resource.contentType.matches('image/(jpeg|jpg|png|webp)')
+        && request.resource.size <= 2 * 1024 * 1024;
+      allow delete: if isVerifiedUser() && (request.auth.uid == uploaderUid || isSuperAdmin());
+    }
+  }
+}

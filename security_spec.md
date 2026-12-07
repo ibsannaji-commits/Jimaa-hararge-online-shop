@@ -1,0 +1,62 @@
+# Jimaa Hararge Security Specification (Payload-First Security TDD)
+
+## 1. Data Invariants
+1. **Admin Authority**: Only the bootstrapped Super Admin (`ibsannaji@gmail.com` with `email_verified == true`) or UIDs registered in `/admins/{uid}` have Super Admin privileges.
+2. **No Self-Assigned Privileges**: A user cannot create or update their `/users/{uid}` document with `role == 'super_admin'`, nor approve their own `supplier`, `agent`, or `b2b_customer` role (`approvalStatus == 'pending'` required on self-registration).
+3. **PII Isolation**: Phone numbers, emails, addresses, business licenses, and payout accounts live strictly inside `/users/{uid}/private/{docId}`, accessible only to the owning user (`uid == request.auth.uid`) or Super Admin.
+4. **Supplier Data Isolation**: Suppliers can only read/list their own `/supplier_offers` (`supplierId == request.auth.uid`) and orders explicitly assigned to them (`assignedSupplierId == request.auth.uid`). Suppliers cannot view other suppliers' offers, pricing, or orders.
+5. **Price Approval Gate**: Only Super Admin can write `/products/{productId}` and publish `approvedRetailPrice` or `approvedWholesalePrice`. Suppliers can only submit `/supplier_offers` with `status == 'pending'`.
+6. **Customer & Payment Protection**: Customers can only read/list their own `/orders` (`customerId == request.auth.uid`), `/deliveries`, and `/payments` (`payerId == request.auth.uid`). Only Super Admin can verify/modify payment records or commission payouts.
+7. **Temporal Integrity & Immutability**: `createdAt == request.time` on creation, `createdAt` immutable on update, `updatedAt == request.time` on all mutations.
+
+## 2. The "Dirty Dozen" Attack Payloads (All Must Return PERMISSION_DENIED)
+1. **Role Escalation on Registration**: User creates `/users/attacker1` with `{ role: "super_admin", approvalStatus: "approved" }`.
+2. **Self-Approval Attack**: Supplier updates `/users/supplier1` changing `approvalStatus` from `"pending"` to `"approved"`.
+3. **Ghost Field Injection (Shadow Update)**: User creates `/users/u1` with an extra field `{ isVerifiedAdmin: true }`.
+4. **PII Cross-Read**: Customer A attempts `get(/users/customerB/private/pii)`.
+5. **Supplier Cross-Read**: Supplier A attempts `list(/supplier_offers)` without `where("supplierId", "==", supplierA_uid)` or attempts `get(/supplier_offers/supplierB_offer1)`.
+6. **Direct Catalog Price Hijack**: Supplier attempts `update(/products/jh-001)` to set `approvedRetailPrice: 1`.
+7. **Pre-Approved Offer Injection**: Supplier creates `/supplier_offers/offer1` with `{ status: "approved" }`.
+8. **Order Identity Spoofing**: Customer A creates `/orders/ord1` with `{ customerId: "customerB" }`.
+9. **Payment Forgery**: Customer A attempts `create(/payments/pay1)` with `{ status: "verified", amount: 50000 }`.
+10. **Commission Tampering**: Agent attempts `update(/commissions/comm1)` changing `status` to `"paid"` or `commissionAmount` to `999999`.
+11. **ID Poisoning**: Attacker creates `/orders/invalid$id_with_1500_chars...` (fails `isValidId()`).
+12. **Unverified Email Spoof**: User with `email: "ibsannaji@gmail.com"` and `email_verified: false` attempts Super Admin action.
+
+## 3. Phase 6 P2P Marketplace Invariants
+1. **Peer Seller Fee + Admin Approval Gate**: `peer_seller` pays Telebirr registration fee (`PENDING_PAYMENT_REVIEW` -> `ACTIVE`) and requires `approvalStatus == 'approved'` plus `isSuspended != true` before creating or updating `/p2p_listings`.
+2. **P2P Price Approval Gate**: Sellers submit `sellerPrice` with `approvalStatus: 'PENDING_APPROVAL'` and `approvedPrice: null`. Only `SUPER_ADMIN` can approve and set `approvedPrice`. Public buyers can list/read only `APPROVED`, `isActive == true`, `sellerSuspended == false` listings.
+3. **Platform-Only Ordering & Phone Privacy**: No phone numbers exist on `/p2p_listings` or `/p2p_orders`. Contact PII (`/p2p_orders/{orderId}/private/contact`) is unreadable to both buyer and seller until Admin confirms escrow (`CONFIRMED_ESCROW_HELD` or later).
+4. **Escrow Integrity**: Buyer payment creates `p2p_escrow` (`BUYER_PAID`) with locked `/p2p_used_tx_ids/{txId}` and private screenshot (`p2p_escrow_proofs/{buyerUid}/...`). Only Admin marks `ADMIN_RECEIVED` and `PAYOUT_COMPLETED` using the Admin-configured P2P commission rate.
+5. **Ratings & Seller Suspension**: Only owning buyers of completed P2P orders can rate sellers once (`rating-${orderId}`). Reports in `/p2p_reports` stay private to reporter and Super Admin. Super Admin can suspend/unsuspend sellers, hiding their listings.
+
+## 4. Phase 7 Coin Wallet & Paid P2P Chat Invariants
+1. **Coin Rules & Pricing**: Coin settings (`/settings/coins`: `coinPriceETB = 10`, `charsPerCoin = 160`, `receivingNumber = '0944 615 768'`, `maxMessageChars = 1600`, `sendCooldownSeconds = 3`) are editable ONLY by Super Admin.
+2. **Wallet & Ledger Protection**: Users can read ONLY their own `/coin_wallets/{uid}` and `/coin_ledger`. Self-creation allows `balance == 0` only. Direct balance increments or ledger tampering return `PERMISSION_DENIED`.
+3. **Atomic Message Payment Lock**: Sending a paid message requires a single Firestore `writeBatch` tying `p2p_chats/{chatId}/messages/{messageId}`, `coin_ledger/{ledgerId}` (`entryType == 'SPEND'`), and `coin_wallets/{uid}` (`balance == oldBalance - coinCost`) via `getAfter` cross-checks — no free message, no unlinked coin loss.
+4. **Coin Purchase Gate**: Only `TELEBIRR` and `EBIRR` allowed; `/coin_used_tx_ids/{txId}` prevents transaction ID reuse; screenshots live in private `/coin_purchase_proofs/{uid}/...`; user must accept Draft Coin Terms before purchasing; only `SUPER_ADMIN` approves & credits purchased coins.
+5. **Private Chat Privacy & Reported Chat Audit**: `/p2p_chats` and `/messages` are strictly readable ONLY by their two participants. `SUPER_ADMIN` can read a chat/thread ONLY when `isReported == true`, and opening it appends an immutable log to `/chat_admin_read_logs`. Blocked or suspended users cannot send messages.
+
+## 5. Phase 8 Basmati (Dried Khat) Catalog & Media Gallery Invariants
+1. **Product Separation & Zero-Price-Invention**: All 5 Basmati grades (`bas-001`..`bas-005`: Green No. 1, Dheebottu, Lammaffaa, Harari Gurguddoo, Harari Xixiqqoo) are sold by `kg` only (`category == 'basmati'`). Existing 7 fresh products remain unmodified. Prices stay strictly `null` ("Gatii gaafadhu") until an approved supplier submits a price and `SUPER_ADMIN` approves it.
+2. **Public View Gate on Media**: Visitors and customers can read ONLY `/basmati_media` items where `approvalStatus == 'APPROVED'` and `isHidden == false`. Pending, rejected, or hidden items remain private to the uploading supplier and `SUPER_ADMIN`.
+3. **Upload & Ownership Rules**: Only `SUPER_ADMIN` (auto-`APPROVED`, allowed `scope in ['page', 'grade']`) and verified approved suppliers (`scope == 'grade'` for grades listed in their `productsSupplied` or assigned `approvedSupplierId`, always created as `approvalStatus == 'PENDING'` and `isHidden == false`) can upload. Suppliers can update/delete ONLY their own uploads (`uploaderUid == request.auth.uid`) and cannot self-approve (`approvalStatus` and `isHidden` immutable by suppliers).
+4. **Media Limits & Storage Rules**: `storage.rules` enforces `/basmati_media/{uploaderUid}/{fileName}` and `/basmati_media_thumbs/{uploaderUid}/{fileName}`: photos strictly `image/(jpeg|jpg|png|webp)` `<= 10 MB`; videos strictly `video/mp4` `<= 50 MB` (plus `<= 60s` client duration check); external video links strictly allowlist `https:` YouTube/TikTok embeds only.
+5. **Policy Compliance**: No health claims or export claims anywhere on Basmati catalog, metadata, or UI.
+
+## 6. Phase 9 Trust, Verification, Directory & Daily Price Board Invariants
+1. **Phone Auth + Google Fallback**: `isVerifiedUser()` in `firestore.rules` and `storage.rules` permits Firebase Phone Auth (`request.auth.token.phone_number != null`) as well as verified Google accounts (`request.auth.token.email_verified == true`), while `isAdmin()` STRICTLY requires `request.auth.token.email_verified == true` so phone-only accounts can never spoof Super Admin.
+2. **Admin-Only Verification Lifecycle**: Accounts default to `verificationStatus == 'UNVERIFIED'`. ONLY `SUPER_ADMIN` can transition `verificationStatus` between `UNVERIFIED`, `VERIFIED` ("Mirkanaa'e"), and `SUSPENDED` on `/users/{uid}` and `/seller_profiles/{uid}`.
+3. **Verified Supplier Gate**: `isApprovedSupplier()` and `isApprovedPeerSeller()` require `verificationStatus == 'VERIFIED'` (in addition to `accountStatus == 'ACTIVE'`, `approvalStatus == 'approved'`, and `isSuspended != true`). Unverified or suspended suppliers are blocked at database rules from creating `/supplier_offers`, `/basmati_media`, or `/p2p_listings`.
+4. **Private Identity Docs (`/identity_docs/{uid}/...`) & Zero PII Leaks**: Optional ID photos are uploaded only by the verified owner (images <= 5 MB) to private Firebase Storage and readable ONLY by `SUPER_ADMIN`. `/users/{uid}/private/pii` stores `businessType`, `licenseNumber` (TIN), `phone`, `email`, and `idPhotoPath` strictly isolated from public reads. Public `/seller_profiles/{uid}` contains zero phone, email, ID number, or ID photo URL.
+5. **Admin-Only Daily Price Board & 30-Day Approved Price History**: `/daily_price_board` ("Gatii guyyaa" reference prices per grade/market/date/sourceNote) and `/approved_price_history` (30-day approved supplier price records) are publicly readable and strictly writable ONLY by `SUPER_ADMIN`. `/approved_directory_offers` mirrors ONLY admin-approved supplier offers (zero pending/rejected quotes).
+6. **Pre-Confirmation Contact Privacy**: No open phone numbers appear on public catalog, directory, Basmati, seller profile, or contact screens. Pre-order communication runs through Phase 7 Coins Chat (`/p2p_chats`). Order contact PII (`/orders/{orderId}/private/contact` for assigned suppliers, and `/p2p_orders/{orderId}/private/contact` for buyers/sellers) unlocks ONLY after order confirmation.
+
+### Phase 9 Security & Feature Test Checklist
+- [ ] Phone Auth sign-up renders OTP verification flow; Google fallback button signs in if SMS fails.
+- [ ] Optional ID photo upload writes to `/identity_docs/{uid}/...` and returns `PERMISSION_DENIED` to any non-`SUPER_ADMIN` reader.
+- [ ] Non-admin attempt to update `verificationStatus` to `VERIFIED` on `/users/{uid}` or `/seller_profiles/{uid}` returns `PERMISSION_DENIED`.
+- [ ] `UNVERIFIED` or `SUSPENDED` supplier attempt to create `/supplier_offers` or `/p2p_listings` returns `PERMISSION_DENIED`.
+- [ ] Seller Profile view shows display name, town, grades supplied, `"Mirkanaa'e"` badge, average rating, completed orders count — with ZERO phone, email, or TIN/ID fields.
+- [ ] Non-admin write to `/daily_price_board` or `/approved_price_history` returns `PERMISSION_DENIED`.
+- [ ] Pre-confirmed order denies supplier access to `/orders/{orderId}/private/contact`; post-confirmation (`confirmed`+) permits read.

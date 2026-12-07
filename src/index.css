@@ -2,8 +2,8 @@
 
 @layer base {
   :root {
-    --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
-    --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-sans: 'DM Sans', 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif;
+    --font-display: 'Plus Jakarta Sans', 'Noto Sans Ethiopic', system-ui, sans-serif;
     --font-mono: 'Space Mono', monospace;
     
     /* Hararghe brand palette: Deep forest green, rich amber/gold, warm neutral paper */
@@ -11,7 +11,7 @@
     --color-forest-dark: #0b1f13;
     --color-leaf: #256338;
     --color-gold: #c2953e;
-    --color-paper: #f9f8f5;
+    --color-paper: #fcfbf9;
   }
 
   body {

@@ -1,0 +1,1017 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Role and approval status record for a marketplace participant (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "supplier", "agent", "b2b_customer", "b2c_customer", "peer_seller"] },
+        "requestedRole": { "type": "string", "enum": ["supplier", "agent", "b2b_customer", "b2c_customer", "peer_seller"] },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "accountStatus": { "type": "string", "enum": ["PENDING_PAYMENT_REVIEW", "ACTIVE", "PAYMENT_REJECTED"] },
+        "verificationStatus": { "type": "string", "enum": ["UNVERIFIED", "VERIFIED", "SUSPENDED"] },
+        "verificationReason": { "type": "string", "maxLength": 400 },
+        "verificationUpdatedAt": { "type": "string", "maxLength": 64 },
+        "businessType": { "type": "string", "maxLength": 80 },
+        "isSuspended": { "type": "boolean" },
+        "suspendedReason": { "type": "string", "maxLength": 400 },
+        "suspendedAt": { "type": "string", "maxLength": 64 },
+        "latestProofId": { "type": "string", "maxLength": 128 },
+        "paymentRejectionReason": { "type": "string", "maxLength": 400 },
+        "agentId": { "type": "string", "maxLength": 128 },
+        "referralCode": { "type": "string", "maxLength": 32 },
+        "referredByCode": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "approvalStatus", "createdAt", "updatedAt"]
+    },
+    "UserPrivatePII": {
+      "title": "UserPrivatePII",
+      "description": "Isolated PII record (phone, email, address, business license/TIN, private ID photo path, payout details) strictly restricted to owner and Super Admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "businessName": { "type": "string", "maxLength": 140 },
+        "businessType": { "type": "string", "maxLength": 80 },
+        "licenseNumber": { "type": "string", "maxLength": 80 },
+        "idPhotoPath": { "type": "string", "maxLength": 400 },
+        "hasIdPhoto": { "type": "boolean" },
+        "regionOrSubcity": { "type": "string", "maxLength": 100 },
+        "town": { "type": "string", "maxLength": 100 },
+        "productsSupplied": { "type": "array" },
+        "address": { "type": "string", "maxLength": 250 },
+        "payoutAccount": { "type": "string", "maxLength": 140 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "updatedAt"]
+    },
+    "AdminRegistry": {
+      "title": "AdminRegistry",
+      "description": "Explicit Super Admin lookup registry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "MarketplaceProduct": {
+      "title": "MarketplaceProduct",
+      "description": "Master catalog record for the 7 Hararghe khat varieties with Admin-approved B2C/B2B pricing only.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 600 },
+        "origin": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "salesUnit": { "type": "string", "enum": ["firii", "kg"] },
+        "category": { "type": "string", "enum": ["fresh", "basmati"] },
+        "gradeLabel": { "type": "string", "maxLength": 120 },
+        "minOrderKg": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "approvedRetailPrice": { "type": "number" },
+        "approvedWholesalePrice": { "type": "number" },
+        "wholesaleMinQty": { "type": "number" },
+        "approvedOfferId": { "type": "string", "maxLength": 128 },
+        "approvedSupplierId": { "type": "string", "maxLength": 128 },
+        "approvedSupplierName": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "code", "name", "origin", "salesUnit", "isActive", "updatedAt"]
+    },
+    "SupplierOffer": {
+      "title": "SupplierOffer",
+      "description": "Supplier price & capacity submission awaiting Super Admin approval before publication.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplierId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productCode": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "salesUnit": { "type": "string", "enum": ["firii", "kg"] },
+        "submittedWholesalePrice": { "type": "number" },
+        "submittedRetailPrice": { "type": "number" },
+        "availableCapacity": { "type": "number" },
+        "minWholesaleQty": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "supplierId", "supplierName", "productId", "salesUnit", "submittedWholesalePrice", "submittedRetailPrice", "availableCapacity", "status", "createdAt", "updatedAt"]
+    },
+    "MarketplaceOrder": {
+      "title": "MarketplaceOrder",
+      "description": "Zero-inventory B2B or B2C order record routed to an assigned supplier (customerPhone isolated in /orders/{orderId}/private/contact).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "orderType": { "type": "string", "enum": ["b2b", "b2c"] },
+        "channel": { "type": "string", "enum": ["WEBSITE", "WHATSAPP", "WHATSAPP_MANUAL", "website", "whatsapp"] },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subcity": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "specificAddress": { "type": "string", "maxLength": 250 },
+        "preferredTime": { "type": "string", "enum": ["morning", "evening"] },
+        "orderDate": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "salesUnit": { "type": "string", "enum": ["firii", "kg"] },
+        "quantity": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "items": { "type": "array" },
+        "assignedSupplierId": { "type": "string", "maxLength": 128 },
+        "assignedSupplierName": { "type": "string", "maxLength": 120 },
+        "agentId": { "type": "string", "maxLength": 128 },
+        "referralCode": { "type": "string", "maxLength": 32 },
+        "deliveryFee": { "type": "number" },
+        "deliveryStatus": { "type": "string", "enum": ["unassigned", "assigned", "in_transit", "delivered"] },
+        "status": { "type": "string", "enum": ["PRICE_REQUEST", "pending", "confirmed", "in_delivery", "completed", "cancelled", "quoted", "in_fulfillment", "delivered"] },
+        "statusHistory": { "type": "array" },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "partial", "paid"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderCode", "orderType", "channel", "customerId", "customerName", "subcity", "productId", "productName", "salesUnit", "quantity", "status", "paymentStatus", "createdAt", "updatedAt"]
+    },
+    "OrderContactPII": {
+      "title": "OrderContactPII",
+      "description": "Private customer phone & landmark isolated from Suppliers.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerPhone": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "specificAddress": { "type": "string", "maxLength": 250 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "customerId", "customerPhone", "updatedAt"]
+    },
+    "AgentCodeLookup": {
+      "title": "AgentCodeLookup",
+      "description": "Public referral code to agentId lookup (no PII).",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "agentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "agentDisplayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "agentId", "agentDisplayName", "updatedAt"]
+    },
+    "CommissionRecord": {
+      "title": "CommissionRecord",
+      "description": "Platform, B2B transaction, supplier, and agent referral commission ledger.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "orderType": { "type": "string", "enum": ["b2b", "b2c"] },
+        "recipientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientRole": { "type": "string", "enum": ["supplier", "agent", "platform"] },
+        "recipientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "commissionType": { "type": "string", "enum": ["supplier_commission", "b2b_transaction", "agent_referral", "delivery_coordination"] },
+        "grossAmount": { "type": "number" },
+        "ratePercent": { "type": "number" },
+        "commissionAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "approved", "paid"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "orderCode", "orderType", "recipientId", "recipientRole", "commissionType", "grossAmount", "commissionAmount", "status", "createdAt", "updatedAt"]
+    },
+    "DeliveryRecord": {
+      "title": "DeliveryRecord",
+      "description": "Addis Ababa delivery coordination and tracking record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignedSupplierId": { "type": "string", "maxLength": 128 },
+        "subcity": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "specificAddress": { "type": "string", "maxLength": 250 },
+        "courierName": { "type": "string", "maxLength": 120 },
+        "courierPhone": { "type": "string", "maxLength": 32 },
+        "deliveryFee": { "type": "number" },
+        "status": { "type": "string", "enum": ["scheduled", "dispatched", "in_transit", "delivered", "failed"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "orderCode", "customerId", "subcity", "deliveryFee", "status", "createdAt", "updatedAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Protected payment and payout ledger record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "payerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "payerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "direction": { "type": "string", "enum": ["inbound", "supplier_payout", "agent_payout"] },
+        "method": { "type": "string", "enum": ["cash_on_delivery", "telebirr", "cbe_birr", "bank_transfer"] },
+        "amount": { "type": "number" },
+        "referenceCode": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["pending", "verified", "settled", "rejected"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "orderCode", "payerId", "direction", "method", "amount", "status", "createdAt", "updatedAt"]
+    },
+    "RegistrationFeeSettings": {
+      "title": "RegistrationFeeSettings",
+      "description": "Admin-editable registration fee per role and Telebirr payment destination details.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["registration"] },
+        "telebirrNumber": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "telebirrAccountName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "fees": { "type": "object" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "telebirrNumber", "telebirrAccountName", "fees", "updatedAt"]
+    },
+    "UsedTransactionId": {
+      "title": "UsedTransactionId",
+      "description": "Unique Telebirr transaction ID lock preventing duplicate use across accounts.",
+      "type": "object",
+      "properties": {
+        "txId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "proofId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["txId", "ownerUid", "proofId", "createdAt"]
+    },
+    "RegistrationPaymentProof": {
+      "title": "RegistrationPaymentProof",
+      "description": "Telebirr registration fee proof uploaded to private Storage path and reviewed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["supplier", "agent", "b2b_customer", "b2c_customer", "peer_seller"] },
+        "expectedFeeETB": { "type": "number" },
+        "amountPaidETB": { "type": "number" },
+        "transactionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "paymentDateTime": { "type": "string", "maxLength": 64 },
+        "telebirrNumber": { "type": "string", "maxLength": 32 },
+        "screenshotPath": { "type": "string", "maxLength": 300 },
+        "screenshotUrl": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["PENDING_PAYMENT_REVIEW", "APPROVED", "REJECTED"] },
+        "rejectionReason": { "type": "string", "maxLength": 400 },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "reviewedByName": { "type": "string", "maxLength": 120 },
+        "reviewedAt": { "type": "string", "maxLength": 64 },
+        "decisionHistory": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "uid", "applicantName", "role", "expectedFeeETB", "amountPaidETB",
+        "transactionId", "paymentDateTime", "telebirrNumber", "screenshotPath",
+        "status", "decisionHistory", "createdAt", "updatedAt"
+      ]
+    },
+    "ProductCommissionSetting": {
+      "title": "ProductCommissionSetting",
+      "description": "Admin-only per-product commission configuration (fixed ETB/unit or percentage) for supplier, B2B, and agent referral.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productCode": { "type": "string", "maxLength": 24 },
+        "productName": { "type": "string", "maxLength": 120 },
+        "salesUnit": { "type": "string", "enum": ["firii", "kg"] },
+        "supplierRate": { "type": "object" },
+        "b2bRate": { "type": "object" },
+        "agentRate": { "type": "object" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedByName": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "productName", "salesUnit", "updatedAt"]
+    },
+    "CommissionRateChangeHistory": {
+      "title": "CommissionRateChangeHistory",
+      "description": "Audit log of every admin commission rate change.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 120 },
+        "commissionCategory": { "type": "string", "enum": ["supplier", "b2b", "agent"] },
+        "previousRate": { "type": "object" },
+        "newRate": { "type": "object" },
+        "changedByUid": { "type": "string", "maxLength": 128 },
+        "changedByName": { "type": "string", "maxLength": 120 },
+        "changedAt": { "type": "string", "format": "date-time" },
+        "note": { "type": "string", "maxLength": 300 }
+      },
+      "required": ["id", "productId", "productName", "commissionCategory", "changedByUid", "changedAt"]
+    },
+    "ExpenseRecord": {
+      "title": "ExpenseRecord",
+      "description": "Admin-only business operating expenses (transport, data/phone, wages, other).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["transport", "data_phone", "wages", "other"] },
+        "description": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "amount": { "type": "number" },
+        "expenseDate": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "recordedByUid": { "type": "string", "maxLength": 128 },
+        "recordedByName": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "category", "description", "amount", "expenseDate", "recordedByUid", "createdAt", "updatedAt"]
+    },
+    "UsedPaymentRef": {
+      "title": "UsedPaymentRef",
+      "description": "Unique reference ID index preventing reuse of payment/payout reference codes.",
+      "type": "object",
+      "properties": {
+        "refId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "paymentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["refId", "paymentId", "createdAt"]
+    },
+    "P2PSettings": {
+      "title": "P2PSettings",
+      "description": "Admin-configured P2P marketplace commission percentage (null until set by Admin; never hardcoded).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["p2p"] },
+        "commissionRatePercent": { "type": "number" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedByName": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "updatedAt"]
+    },
+    "P2PCommissionHistory": {
+      "title": "P2PCommissionHistory",
+      "description": "Audit log of every admin change to the P2P commission rate.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "previousRatePercent": { "type": "number" },
+        "newRatePercent": { "type": "number" },
+        "changedByUid": { "type": "string", "maxLength": 128 },
+        "changedByName": { "type": "string", "maxLength": 120 },
+        "note": { "type": "string", "maxLength": 300 },
+        "changedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "changedByUid", "changedAt"]
+    },
+    "P2PListing": {
+      "title": "P2PListing",
+      "description": "Peer seller product listing requiring Admin price approval before public display (zero phone PII).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 600 },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string", "enum": ["firii", "kg", "piece"] },
+        "location": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photos": { "type": "array" },
+        "sellerPrice": { "type": "number" },
+        "approvedPrice": { "type": "number" },
+        "approvalStatus": { "type": "string", "enum": ["PENDING_APPROVAL", "APPROVED", "REJECTED"] },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "reviewedByName": { "type": "string", "maxLength": 120 },
+        "reviewedAt": { "type": "string", "maxLength": 64 },
+        "sellerSuspended": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sellerId", "sellerName", "title", "quantity", "unit", "location", "photos", "sellerPrice", "approvalStatus", "sellerSuspended", "isActive", "createdAt", "updatedAt"]
+    },
+    "P2POrder": {
+      "title": "P2POrder",
+      "description": "Platform-only P2P escrow order (phone PII isolated until order confirmation).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "listingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "unit": { "type": "string", "enum": ["firii", "kg", "piece"] },
+        "quantity": { "type": "number" },
+        "approvedUnitPrice": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "location": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "deliveryNotes": { "type": "string", "maxLength": 400 },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["PENDING_ESCROW_PAYMENT", "CONFIRMED_ESCROW_HELD", "DELIVERED_BY_SELLER", "COMPLETED_BY_BUYER", "PAYOUT_COMPLETED", "CANCELLED"] },
+        "sellerDeliveredAt": { "type": "string", "maxLength": 64 },
+        "buyerConfirmedAt": { "type": "string", "maxLength": 64 },
+        "ratedByBuyer": { "type": "boolean" },
+        "statusHistory": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderCode", "listingId", "productTitle", "unit", "quantity", "approvedUnitPrice", "totalAmount", "location", "buyerId", "buyerName", "sellerId", "sellerName", "status", "ratedByBuyer", "createdAt", "updatedAt"]
+    },
+    "P2POrderContactPII": {
+      "title": "P2POrderContactPII",
+      "description": "Isolated P2P buyer/seller contact phone & address unlocked strictly after Admin confirms order.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerPhone": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "sellerPhone": { "type": "string", "maxLength": 32 },
+        "deliveryAddress": { "type": "string", "maxLength": 250 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "buyerId", "sellerId", "buyerPhone", "updatedAt"]
+    },
+    "P2PEscrowRecord": {
+      "title": "P2PEscrowRecord",
+      "description": "Private platform-held escrow payment & seller payout ledger.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "grossAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["telebirr", "cbe", "bank_transfer"] },
+        "buyerTxId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerPaymentDate": { "type": "string", "maxLength": 64 },
+        "proofScreenshotPath": { "type": "string", "maxLength": 300 },
+        "proofScreenshotUrl": { "type": "string", "maxLength": 1000 },
+        "escrowStatus": { "type": "string", "enum": ["BUYER_PAID", "ADMIN_RECEIVED", "SELLER_DELIVERED", "BUYER_CONFIRMED", "PAYOUT_COMPLETED", "REFUNDED"] },
+        "commissionRatePercent": { "type": "number" },
+        "commissionRateWasSet": { "type": "boolean" },
+        "commissionAmount": { "type": "number" },
+        "netPayoutAmount": { "type": "number" },
+        "payoutMethod": { "type": "string", "maxLength": 40 },
+        "payoutRef": { "type": "string", "maxLength": 80 },
+        "payoutDate": { "type": "string", "maxLength": 64 },
+        "payoutNote": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "orderCode", "buyerId", "buyerName", "sellerId", "sellerName", "grossAmount", "paymentMethod", "buyerTxId", "escrowStatus", "commissionRatePercent", "commissionRateWasSet", "commissionAmount", "netPayoutAmount", "createdAt", "updatedAt"]
+    },
+    "P2PSellerRating": {
+      "title": "P2PSellerRating",
+      "description": "Buyer rating submitted after completing a P2P order.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "listingId", "sellerId", "buyerId", "buyerName", "rating", "createdAt"]
+    },
+    "P2PSellerReport": {
+      "title": "P2PSellerReport",
+      "description": "Private buyer/user report against a peer seller or listing for Admin moderation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "listingId": { "type": "string", "maxLength": 128 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["OPEN", "RESOLVED", "DISMISSED"] },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "reporterId", "reporterName", "sellerId", "sellerName", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "CoinSettings": {
+      "title": "CoinSettings",
+      "description": "Admin-editable coin pricing, character-per-coin rules, and Telebirr/EBIRR receiving number.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["coins"] },
+        "coinPriceETB": { "type": "number" },
+        "charsPerCoin": { "type": "number" },
+        "receivingNumber": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "receivingAccountName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "allowedMethods": { "type": "array" },
+        "maxMessageChars": { "type": "number" },
+        "sendCooldownSeconds": { "type": "number" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedByName": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "coinPriceETB", "charsPerCoin", "receivingNumber", "receivingAccountName", "allowedMethods", "maxMessageChars", "sendCooldownSeconds", "updatedAt"]
+    },
+    "CoinWallet": {
+      "title": "CoinWallet",
+      "description": "User coin wallet balance and terms acceptance record (immutable to direct user tampering).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "balance": { "type": "number" },
+        "totalPurchased": { "type": "number" },
+        "totalSpent": { "type": "number" },
+        "totalRefunded": { "type": "number" },
+        "lastSpendTxId": { "type": "string", "maxLength": 128 },
+        "coinTermsAcceptedAt": { "type": "string", "maxLength": 64 },
+        "coinTermsVersion": { "type": "string", "maxLength": 32 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "balance", "totalPurchased", "totalSpent", "totalRefunded", "updatedAt"]
+    },
+    "CoinLedgerEntry": {
+      "title": "CoinLedgerEntry",
+      "description": "Append-only ledger of all wallet coin changes (BUY, SPEND, REFUND, ADMIN_ADJUSTMENT).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "maxLength": 120 },
+        "entryType": { "type": "string", "enum": ["BUY", "SPEND", "REFUND", "ADMIN_ADJUSTMENT"] },
+        "coinDelta": { "type": "number" },
+        "balanceAfter": { "type": "number" },
+        "etbValue": { "type": "number" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "chatId": { "type": "string", "maxLength": 128 },
+        "messageId": { "type": "string", "maxLength": 128 },
+        "purchaseId": { "type": "string", "maxLength": 128 },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "monthKey": { "type": "string", "minLength": 7, "maxLength": 7 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "entryType", "coinDelta", "balanceAfter", "reason", "dateKey", "monthKey", "createdByUid", "createdAt"]
+    },
+    "CoinPurchaseRequest": {
+      "title": "CoinPurchaseRequest",
+      "description": "Telebirr or EBIRR coin top-up request with unique TxID and private screenshot proof.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "coinAmount": { "type": "number" },
+        "unitPriceETB": { "type": "number" },
+        "expectedAmountETB": { "type": "number" },
+        "amountPaidETB": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["TELEBIRR", "EBIRR"] },
+        "receivingNumber": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "transactionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "paymentDateTime": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "screenshotPath": { "type": "string", "maxLength": 300 },
+        "screenshotUrl": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "rejectionReason": { "type": "string", "maxLength": 400 },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "reviewedByName": { "type": "string", "maxLength": 120 },
+        "reviewedAt": { "type": "string", "maxLength": 64 },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "monthKey": { "type": "string", "minLength": 7, "maxLength": 7 },
+        "decisionHistory": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "userName", "coinAmount", "unitPriceETB", "expectedAmountETB", "amountPaidETB", "paymentMethod", "receivingNumber", "transactionId", "paymentDateTime", "screenshotPath", "status", "dateKey", "monthKey", "decisionHistory", "createdAt", "updatedAt"]
+    },
+    "P2PChat": {
+      "title": "P2PChat",
+      "description": "Private 2-party P2P listing conversation (readable by Admin ONLY if isReported == true).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "listingUnit": { "type": "string", "enum": ["firii", "kg", "piece"] },
+        "approvedPrice": { "type": "number" },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "participantUids": { "type": "array" },
+        "lastMessageText": { "type": "string", "maxLength": 240 },
+        "lastSenderId": { "type": "string", "maxLength": 128 },
+        "lastSenderAt": { "type": "string", "format": "date-time" },
+        "lastSentMsByBuyer": { "type": "number" },
+        "lastSentMsBySeller": { "type": "number" },
+        "unreadByBuyer": { "type": "number" },
+        "unreadBySeller": { "type": "number" },
+        "linkedOrderId": { "type": "string", "maxLength": 128 },
+        "hasConfirmedOrder": { "type": "boolean" },
+        "isReported": { "type": "boolean" },
+        "reportedByUid": { "type": "string", "maxLength": 128 },
+        "reportedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "listingId", "listingTitle", "listingUnit", "buyerId", "buyerName", "sellerId", "sellerName", "participantUids", "unreadByBuyer", "unreadBySeller", "hasConfirmedOrder", "isReported", "createdAt", "updatedAt"]
+    },
+    "P2PChatMessage": {
+      "title": "P2PChatMessage",
+      "description": "Text-only P2P chat message atomically linked to a coin SPEND ledger entry (unless system message).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chatId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 6400 },
+        "unicodeCharCount": { "type": "number" },
+        "coinCost": { "type": "number" },
+        "isSystem": { "type": "boolean" },
+        "ledgerEntryId": { "type": "string", "maxLength": 128 },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "chatId", "senderId", "senderName", "text", "unicodeCharCount", "coinCost", "isSystem", "createdAtMs", "createdAt"]
+    },
+    "P2PUserBlock": {
+      "title": "P2PUserBlock",
+      "description": "Directional user block record preventing blocked user from sending chat messages.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "blockerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "blockedUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "blockedName": { "type": "string", "maxLength": 120 },
+        "reason": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "blockerUid", "blockedUid", "createdAt"]
+    },
+    "P2PChatReport": {
+      "title": "P2PChatReport",
+      "description": "Private chat abuse report unlocking Admin read access ONLY for that reported chat.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chatId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "listingId": { "type": "string", "maxLength": 128 },
+        "listingTitle": { "type": "string", "maxLength": 140 },
+        "reporterId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reporterName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reportedUserId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reportedUserName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["OPEN", "RESOLVED", "DISMISSED"] },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "resolvedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "chatId", "reporterId", "reporterName", "reportedUserId", "reportedUserName", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "ChatAdminReadLog": {
+      "title": "ChatAdminReadLog",
+      "description": "Immutable audit log recorded whenever Super Admin opens a reported private chat.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chatId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reportId": { "type": "string", "maxLength": 128 },
+        "adminUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "adminEmail": { "type": "string", "maxLength": 160 },
+        "adminName": { "type": "string", "maxLength": 120 },
+        "reason": { "type": "string", "maxLength": 300 },
+        "readAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "chatId", "adminUid", "readAt"]
+    },
+    "BasmatiMediaItem": {
+      "title": "BasmatiMediaItem",
+      "description": "Photos, MP4 clips (<=50MB, <=60s), and sanitized YouTube/TikTok embeds for Basmati dried khat page and its 5 grades.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scope": { "type": "string", "enum": ["grade", "page"] },
+        "gradeId": { "type": "string", "maxLength": 128 },
+        "gradeName": { "type": "string", "maxLength": 120 },
+        "mediaType": { "type": "string", "enum": ["photo", "video", "video_link"] },
+        "videoPlatform": { "type": "string", "enum": ["youtube", "tiktok"] },
+        "storagePath": { "type": "string", "maxLength": 400 },
+        "thumbStoragePath": { "type": "string", "maxLength": 400 },
+        "mediaUrl": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "embedUrl": { "type": "string", "maxLength": 600 },
+        "thumbnailUrl": { "type": "string", "maxLength": 1200 },
+        "caption": { "type": "string", "maxLength": 300 },
+        "captionOm": { "type": "string", "maxLength": 300 },
+        "captionAm": { "type": "string", "maxLength": 300 },
+        "mimeType": { "type": "string", "maxLength": 80 },
+        "fileSizeBytes": { "type": "number" },
+        "durationSeconds": { "type": "number" },
+        "sortOrder": { "type": "number" },
+        "isHidden": { "type": "boolean" },
+        "approvalStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "uploaderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uploaderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "uploaderRole": { "type": "string", "enum": ["super_admin", "supplier"] },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "reviewedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "scope", "mediaType", "mediaUrl", "sortOrder", "isHidden", "approvalStatus", "uploaderUid", "uploaderName", "uploaderRole", "createdAt", "updatedAt"]
+    },
+    "SellerProfile": {
+      "title": "SellerProfile",
+      "description": "Public non-PII seller profile showing displayName, town, grades supplied, VERIFIED badge ('Mirkanaa'e'), average rating, and completed orders count (zero phone, email, or TIN).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["supplier", "peer_seller", "agent"] },
+        "businessType": { "type": "string", "maxLength": 80 },
+        "town": { "type": "string", "maxLength": 100 },
+        "productsSupplied": { "type": "array" },
+        "verificationStatus": { "type": "string", "enum": ["UNVERIFIED", "VERIFIED", "SUSPENDED"] },
+        "averageRating": { "type": "number" },
+        "ratingCount": { "type": "integer" },
+        "completedOrdersCount": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "town", "verificationStatus", "averageRating", "ratingCount", "completedOrdersCount", "isActive", "createdAt", "updatedAt"]
+    },
+    "DailyPriceBoardEntry": {
+      "title": "DailyPriceBoardEntry",
+      "description": "Admin-maintained reference price board ('Gatii guyyaa') per grade/variety and Ethiopian market with date and source note.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productCode": { "type": "string", "maxLength": 24 },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["fresh", "basmati"] },
+        "salesUnit": { "type": "string", "enum": ["firii", "kg"] },
+        "marketName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "referencePriceETB": { "type": "number" },
+        "priceDate": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "sourceNote": { "type": "string", "maxLength": 300 },
+        "enteredByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "enteredByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "productId", "productName", "category", "salesUnit", "marketName", "referencePriceETB", "priceDate", "enteredByUid", "createdAt", "updatedAt"]
+    },
+    "ApprovedPriceHistoryEntry": {
+      "title": "ApprovedPriceHistoryEntry",
+      "description": "Public 30-day approved supplier price history record created strictly by Super Admin on offer approval or price publish.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productCode": { "type": "string", "maxLength": 24 },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["fresh", "basmati"] },
+        "salesUnit": { "type": "string", "enum": ["firii", "kg"] },
+        "approvedRetailPrice": { "type": "number" },
+        "approvedWholesalePrice": { "type": "number" },
+        "supplierId": { "type": "string", "maxLength": 128 },
+        "supplierName": { "type": "string", "maxLength": 120 },
+        "priceDate": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "recordedAtMs": { "type": "number" },
+        "recordedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "productId", "productName", "category", "salesUnit", "priceDate", "recordedAtMs", "recordedByUid", "createdAt"]
+    },
+    "ApprovedDirectoryOffer": {
+      "title": "ApprovedDirectoryOffer",
+      "description": "Public non-PII snapshot of an Admin-approved supplier offer for directory filtering (product, town, qty, approved price, verified seller).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "offerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productCode": { "type": "string", "maxLength": 24 },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["fresh", "basmati"] },
+        "salesUnit": { "type": "string", "enum": ["firii", "kg"] },
+        "supplierId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "town": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "approvedRetailPrice": { "type": "number" },
+        "approvedWholesalePrice": { "type": "number" },
+        "availableQuantity": { "type": "number" },
+        "minWholesaleQty": { "type": "number" },
+        "verificationStatus": { "type": "string", "enum": ["UNVERIFIED", "VERIFIED", "SUSPENDED"] },
+        "isActive": { "type": "boolean" },
+        "approvedAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "offerId", "productId", "productName", "category", "salesUnit", "supplierId", "supplierName", "town", "availableQuantity", "verificationStatus", "isActive", "approvedAtMs", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "User role and approval records (without PII)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivatePII" },
+      "description": "Strictly isolated PII (phone, email, address, payout account) readable/writable only by owner and Super Admin."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRegistry" },
+      "description": "Super Admin role lookup collection."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/RegistrationFeeSettings" },
+      "description": "Marketplace registration fee & Telebirr destination configuration."
+    },
+    "/used_tx_ids/{txId}": {
+      "schema": { "$ref": "#/entities/UsedTransactionId" },
+      "description": "Unique Telebirr transaction ID ownership index preventing reuse across accounts."
+    },
+    "/used_payment_refs/{refId}": {
+      "schema": { "$ref": "#/entities/UsedPaymentRef" },
+      "description": "Unique payment reference ID lock preventing duplicate payment/payout references."
+    },
+    "/registration_proofs/{proofId}": {
+      "schema": { "$ref": "#/entities/RegistrationPaymentProof" },
+      "description": "Telebirr registration fee proofs strictly readable by owner and Super Admin."
+    },
+    "/commission_settings/{productId}": {
+      "schema": { "$ref": "#/entities/ProductCommissionSetting" },
+      "description": "Admin-only per-product commission settings (fixed ETB/unit or %)."
+    },
+    "/commission_rate_history/{historyId}": {
+      "schema": { "$ref": "#/entities/CommissionRateChangeHistory" },
+      "description": "Admin-only history log of every commission rate change."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseRecord" },
+      "description": "Admin-only operational expenses ledger."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/MarketplaceProduct" },
+      "description": "Publicly readable catalog of 7 Hararghe varieties with Admin-approved prices only."
+    },
+    "/supplier_offers/{offerId}": {
+      "schema": { "$ref": "#/entities/SupplierOffer" },
+      "description": "Private supplier price & stock submissions isolated per supplier and Super Admin."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/MarketplaceOrder" },
+      "description": "B2B and B2C orders isolated to owning customer, assigned supplier (no customerPhone), linked agent, and Super Admin."
+    },
+    "/orders/{orderId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/OrderContactPII" },
+      "description": "Customer phone PII isolated to owning customer, linked agent, and Super Admin (denied to suppliers)."
+    },
+    "/agent_codes/{code}": {
+      "schema": { "$ref": "#/entities/AgentCodeLookup" },
+      "description": "Non-PII agent referral code lookup for B2B customer linking."
+    },
+    "/commissions/{commissionId}": {
+      "schema": { "$ref": "#/entities/CommissionRecord" },
+      "description": "Commission ledger (EARNED -> PAID_OUT); Super Admin reads/writes all, Agents read own commissions."
+    },
+    "/deliveries/{deliveryId}": {
+      "schema": { "$ref": "#/entities/DeliveryRecord" },
+      "description": "Delivery coordination records isolated to Super Admin, owning customer, and assigned supplier."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Payment verification and supplier payout records isolated to Super Admin, owning customer (inbound), and owning supplier (payouts)."
+    },
+    "/p2p_listings/{listingId}": {
+      "schema": { "$ref": "#/entities/P2PListing" },
+      "description": "Peer seller listings; buyers see only APPROVED non-suspended listings, sellers see only their own."
+    },
+    "/p2p_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/P2POrder" },
+      "description": "On-platform P2P orders isolated to owning buyer, owning seller, and Super Admin."
+    },
+    "/p2p_orders/{orderId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/P2POrderContactPII" },
+      "description": "Buyer & seller direct phone PII strictly locked until order confirmation."
+    },
+    "/p2p_escrow/{escrowId}": {
+      "schema": { "$ref": "#/entities/P2PEscrowRecord" },
+      "description": "Private platform escrow records restricted to owning buyer, owning seller, and Super Admin."
+    },
+    "/p2p_used_tx_ids/{txId}": {
+      "schema": { "$ref": "#/entities/UsedTransactionId" },
+      "description": "Unique P2P buyer payment transaction ID lock preventing duplicate receipt submission."
+    },
+    "/p2p_ratings/{ratingId}": {
+      "schema": { "$ref": "#/entities/P2PSellerRating" },
+      "description": "Verified buyer ratings on completed P2P orders."
+    },
+    "/p2p_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/P2PSellerReport" },
+      "description": "Private abuse/fraud reports against peer sellers reviewed by Super Admin."
+    },
+    "/p2p_commission_history/{historyId}": {
+      "schema": { "$ref": "#/entities/P2PCommissionHistory" },
+      "description": "Audit log of Admin changes to the P2P commission rate."
+    },
+    "/coin_wallets/{userId}": {
+      "schema": { "$ref": "#/entities/CoinWallet" },
+      "description": "User coin wallet balance and terms acceptance (self-read or Super Admin only)."
+    },
+    "/coin_ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/CoinLedgerEntry" },
+      "description": "Append-only ledger of every coin buy, spend, refund, and admin adjustment."
+    },
+    "/coin_used_tx_ids/{txId}": {
+      "schema": { "$ref": "#/entities/UsedTransactionId" },
+      "description": "Unique Telebirr/EBIRR transaction ID index blocking coin purchase TxID reuse."
+    },
+    "/coin_purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/CoinPurchaseRequest" },
+      "description": "Coin top-up requests via Telebirr/EBIRR pending Super Admin approval."
+    },
+    "/p2p_user_blocks/{blockId}": {
+      "schema": { "$ref": "#/entities/P2PUserBlock" },
+      "description": "User chat block registry enforcing block rules at database level."
+    },
+    "/p2p_chats/{chatId}": {
+      "schema": { "$ref": "#/entities/P2PChat" },
+      "description": "Private 2-party P2P chats readable ONLY by participants (and Admin ONLY if isReported == true)."
+    },
+    "/p2p_chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/P2PChatMessage" },
+      "description": "Chat messages paid atomically via coin_ledger SPEND + wallet balance deduction."
+    },
+    "/p2p_chat_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/P2PChatReport" },
+      "description": "Private abuse reports for P2P chats reviewed by Super Admin."
+    },
+    "/chat_admin_read_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ChatAdminReadLog" },
+      "description": "Immutable audit trail recording every Super Admin read of a reported P2P chat."
+    },
+    "/basmati_media/{mediaId}": {
+      "schema": { "$ref": "#/entities/BasmatiMediaItem" },
+      "description": "Basmati dried khat media gallery items; public reads only APPROVED & visible items; suppliers upload PENDING items for their own grades."
+    },
+    "/seller_profiles/{sellerId}": {
+      "schema": { "$ref": "#/entities/SellerProfile" },
+      "description": "Public non-PII seller profiles (displayName, town, grades, VERIFIED badge, rating, completed orders count)."
+    },
+    "/daily_price_board/{entryId}": {
+      "schema": { "$ref": "#/entities/DailyPriceBoardEntry" },
+      "description": "Admin-managed daily reference price board ('Gatii guyyaa') per grade/market with source note."
+    },
+    "/approved_price_history/{entryId}": {
+      "schema": { "$ref": "#/entities/ApprovedPriceHistoryEntry" },
+      "description": "Admin-recorded 30-day history of approved supplier prices per grade."
+    },
+    "/approved_directory_offers/{offerId}": {
+      "schema": { "$ref": "#/entities/ApprovedDirectoryOffer" },
+      "description": "Admin-published supplier offers powering multi-filter marketplace directory (Basmati + Fresh)."
+    }
+  }
+}
