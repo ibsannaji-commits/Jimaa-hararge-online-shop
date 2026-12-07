@@ -3,14 +3,16 @@ import { translations } from '../utils/translations';
 import { BUSINESS_CONFIG } from '../data/initialData';
 import { LanguageCode } from '../types';
 import { useAuth } from '../contexts/AuthContext';
-import { MessageCircle, Shield, UserCheck, LogIn, Coins } from 'lucide-react';
+import { MessageCircle, Shield, UserCheck, LogIn, Coins, Radio, Crown } from 'lucide-react';
 
 export type AppTab =
   | 'retail'
   | 'wholesale'
   | 'basmati'
   | 'directory'
+  | 'live'
   | 'p2p'
+  | 'plans'
   | 'about'
   | 'contact'
   | 'portal'
@@ -129,6 +131,18 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
 
             <button
+              onClick={() => setCurrentTab('live')}
+              className={`flex items-center gap-1 whitespace-nowrap transition-colors py-1.5 ${
+                currentTab === 'live'
+                  ? 'text-[#991b1b] font-bold border-b-2 border-[#991b1b]'
+                  : 'hover:text-[#143521]'
+              }`}
+            >
+              <Radio className="w-3.5 h-3.5 text-[#991b1b]" />
+              <span>{t.navLive}</span>
+            </button>
+
+            <button
               onClick={() => setCurrentTab('p2p')}
               className={`whitespace-nowrap transition-colors py-1.5 ${
                 currentTab === 'p2p'
@@ -137,6 +151,18 @@ export const Header: React.FC<HeaderProps> = ({
               }`}
             >
               {t.navP2P}
+            </button>
+
+            <button
+              onClick={() => setCurrentTab('plans')}
+              className={`flex items-center gap-1 whitespace-nowrap transition-colors py-1.5 ${
+                currentTab === 'plans'
+                  ? 'text-[#143521] font-bold border-b-2 border-[#143521]'
+                  : 'hover:text-[#143521]'
+              }`}
+            >
+              <Crown className="w-3.5 h-3.5 text-[#c2953e]" />
+              <span>{t.navPlans}</span>
             </button>
 
             <button

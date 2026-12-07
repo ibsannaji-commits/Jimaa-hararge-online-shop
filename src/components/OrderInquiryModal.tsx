@@ -39,6 +39,7 @@ interface OrderInquiryModalProps {
   initialOrderType?: OrderType;
   initialChannel?: 'WEBSITE' | 'WHATSAPP';
   initialQuantity?: number;
+  liveEventId?: string | null;
   lang: LanguageCode;
   onClose: () => void;
   onOpenPortal?: () => void;
@@ -56,6 +57,7 @@ export const OrderInquiryModal: React.FC<OrderInquiryModalProps> = ({
   initialOrderType = 'b2c',
   initialChannel = 'WEBSITE',
   initialQuantity,
+  liveEventId = null,
   lang,
   onClose,
   onOpenPortal,
@@ -318,6 +320,7 @@ export const OrderInquiryModal: React.FC<OrderInquiryModalProps> = ({
         referralCode: referralCode.trim() || profile?.account.referredByCode || null,
         createdByUid: firebaseUser.uid,
         createdByName: name.trim(),
+        liveEventId: liveEventId ?? null,
       });
 
       onOrderSaved?.();

@@ -1444,6 +1444,7 @@ export async function createMarketplaceOrder(params: {
   statusOverride?: OrderStatus;
   createdByUid?: string;
   createdByName?: string;
+  liveEventId?: string | null;
 }): Promise<MarketplaceOrder> {
   const orderId = generateId('ord');
   const prefix = params.orderType === 'b2b' ? 'B2B' : 'B2C';
@@ -1563,6 +1564,7 @@ export async function createMarketplaceOrder(params: {
       status: initialStatus,
       statusHistory: initialHistory,
       paymentStatus: 'unpaid',
+      liveEventId: params.liveEventId ?? null,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -1669,6 +1671,7 @@ export async function fetchOrdersForRole(
           paidAmount: typeof data.paidAmount === 'number' ? data.paidAmount : 0,
           isCredit: Boolean(data.isCredit),
           paymentDueDate: data.paymentDueDate ?? null,
+          liveEventId: data.liveEventId ?? null,
           createdAt: createdIso,
           updatedAt: tsToIso(data.updatedAt),
         } as MarketplaceOrder;

@@ -1,4 +1,12 @@
-import { Product, ChecklistItem, CommissionRatesConfig, RegistrationFeeSettings, P2PSettings, CoinSettings } from '../types';
+import {
+  Product,
+  ChecklistItem,
+  CommissionRatesConfig,
+  RegistrationFeeSettings,
+  P2PSettings,
+  CoinSettings,
+  MonetizationSettings,
+} from '../types';
 
 export const DEFAULT_REGISTRATION_SETTINGS: RegistrationFeeSettings = {
   id: 'registration',
@@ -27,6 +35,67 @@ export const DEFAULT_COIN_SETTINGS: CoinSettings = {
   allowedMethods: ['TELEBIRR', 'EBIRR'],
   maxMessageChars: 1600,
   sendCooldownSeconds: 3,
+};
+
+// Phase 11 Default Settings: Admin defines all PREMIUM & Featured prices (strictly null until set)
+export const DEFAULT_MONETIZATION_SETTINGS: MonetizationSettings = {
+  id: 'monetization',
+  receivingNumber: '0944 615 768',
+  receivingAccountName: 'Ibsa Naaji',
+  freePlan: {
+    nameEn: 'Free Core Plan',
+    nameOm: 'Karoora Bilisaa (Free)',
+    nameAm: 'ነፃ መሰረታዊ ዕቅድ (Free)',
+    monthlyPriceETB: 0,
+    yearlyPriceETB: 0,
+    featuresEn: [
+      'All existing Fresh & Basmati marketplace features',
+      'Standard directory visibility & order management',
+      'Live events & daily price board access',
+    ],
+    featuresOm: [
+      'Tajaajila gabaa Jimaa & Basmati hunda bilisaan',
+      'Mul’annaa daayirektarii idilee fi bulchiinsa ajajaa',
+      'Tamsaasa kallattii fi gabatee gatii guyyaa',
+    ],
+    featuresAm: [
+      'ሁሉም ነባር የገበያ እና የባስማቲ አገልግሎቶች በነፃ',
+      'መደበኛ የዳይሬክተሪ ታይነት እና የትዕዛዝ አስተዳደር',
+      'የቀጥታ ስርጭት እና የዕለት ዋጋ ሰሌዳ',
+    ],
+    priorityInSearch: false,
+    salesAnalytics: false,
+  },
+  premiumPlan: {
+    nameEn: 'Premium Partner Plan',
+    nameOm: 'Karoora Premium',
+    nameAm: 'ፕሪሚየም ዕቅድ (Premium)',
+    monthlyPriceETB: null,
+    yearlyPriceETB: null,
+    featuresEn: [
+      'Priority placement in Directory & Search results',
+      'Sales & volume analytics dashboard in Portal',
+      'Verified Premium Partner badge on directory listings',
+    ],
+    featuresOm: [
+      'Dursa barbaacha fi Daayirektarii keessatti argamuu',
+      'Xiinxala gurgurtaa fi baay’inaa (Sales Analytics)',
+      'Mallattoo Premium daayirektarii irratti',
+    ],
+    featuresAm: [
+      'በፍለጋ እና በዳይሬክተሪ ውስጥ ቅድሚያ መታየት',
+      'የሽያጭ እና የትዕዛዝ ትንታኔ (Analytics)',
+      'የፕሪሚየም አጋር መለያ በዳይሬክተሪ ላይ',
+    ],
+    priorityInSearch: true,
+    salesAnalytics: true,
+  },
+  featuredPricing: [
+    { placement: 'HOME_PAGE', durationDays: 7, priceETB: null },
+    { placement: 'HOME_PAGE', durationDays: 30, priceETB: null },
+    { placement: 'CATEGORY_TOP', durationDays: 7, priceETB: null },
+    { placement: 'CATEGORY_TOP', durationDays: 30, priceETB: null },
+  ],
 };
 
 export const BUSINESS_CONFIG = {

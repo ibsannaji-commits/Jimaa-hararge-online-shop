@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   ApprovedPriceHistoryEntry,
+  BannerRevenueRecord,
   BasmatiMediaItem,
   ChatAdminReadLog,
   CoinLedgerEntry,
@@ -13,9 +14,16 @@ import {
   DeliveryRecord,
   DirectoryUserRecord,
   ExpenseRecord,
+  FeaturedListingRequest,
+  FeaturedListingSlot,
   LanguageCode,
+  LiveEvent,
+  LiveEventClick,
+  LiveEventReminder,
+  LiveEventReport,
   MarketplaceOrder,
   MarketplaceOrderItem,
+  MonetizationSettings,
   OrderInquiry,
   OrderStatus,
   ChecklistItem,
@@ -34,6 +42,8 @@ import {
   ProductCommissionSetting,
   RegistrationFeeSettings,
   RegistrationPaymentProof,
+  SponsorBanner,
+  SubscriptionRecord,
   SupplierOffer,
   UserRole,
   VerificationStatus,
@@ -42,6 +52,7 @@ import { translations } from '../utils/translations';
 import {
   BUSINESS_CONFIG,
   DEFAULT_COIN_SETTINGS,
+  DEFAULT_MONETIZATION_SETTINGS,
   DEFAULT_P2P_SETTINGS,
   DEFAULT_REGISTRATION_SETTINGS,
   SUPABASE_SQL_SCRIPT,
@@ -102,7 +113,15 @@ import { AdminP2PPanel } from './AdminP2PPanel';
 import { AdminCoinsChatPanel } from './AdminCoinsChatPanel';
 import { AdminBasmatiPanel } from './AdminBasmatiPanel';
 import { AdminTrustPricePanel } from './AdminTrustPricePanel';
+import { AdminLiveEventsPanel } from './AdminLiveEventsPanel';
+import { AdminMonetizationPanel } from './AdminMonetizationPanel';
 import { adminFetchAllBasmatiMedia } from '../services/basmatiMediaService';
+import {
+  adminFetchAllLiveEventClicks,
+  adminFetchAllLiveEventReminders,
+  adminFetchAllLiveEventReports,
+  adminFetchAllLiveEvents,
+} from '../services/liveEventsService';
 import {
   adminLoadPrivateIdentityDocUrl,
   adminSetUserVerificationStatus,
@@ -127,6 +146,12 @@ import {
   adminFetchReportedP2PChats,
   fetchCoinSettings,
 } from '../services/coinChatService';
+import {
+  adminFetchAllFeaturedData,
+  adminFetchAllSponsorBannersAndRevenues,
+  adminFetchAllSubscriptions,
+  fetchMonetizationSettings,
+} from '../services/monetizationService';
 import {
   Shield,
   Plus,
@@ -156,9 +181,11 @@ import {
   Eye,
   ShoppingBag,
   Coins,
+  Crown,
   Leaf,
   ShieldCheck,
   TrendingUp,
+  Radio,
   X,
 } from 'lucide-react';
 
@@ -175,6 +202,8 @@ type AdminTabId =
   | 'trust_prices'
   | 'catalog'
   | 'basmati'
+  | 'live_events'
+  | 'monetization'
   | 'users'
   | 'orders'
   | 'p2p'
@@ -243,6 +272,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [priceHistory30d, setPriceHistory30d] = useState<ApprovedPriceHistoryEntry[]>([]);
   const [verificationNotes, setVerificationNotes] = useState<Record<string, string>>({});
   const [privateIdUrls, setPrivateIdUrls] = useState<Record<string, string>>({});
+
+  // Phase 10 Live Events
+  const [liveEvents, setLiveEvents] = useState<LiveEvent[]>([]);
+  const [liveReminders, setLiveReminders] = useState<LiveEventReminder[]>([]);
+  const [liveClicks, setLiveClicks] = useState<LiveEventClick[]>([]);
+  const [liveReports, setLiveReports] = useState<LiveEventReport[]>([]);
+
+  // Phase 11 Subscriptions, Featured Listings & Sponsor Banners
+  const [monetizationSettings, setMonetizationSettings] = useState<MonetizationSettings>(
+    DEFAULT_MONETIZATION_SETTINGS
+  );
+  const [subscriptions, setSubscriptions] = useState<SubscriptionRecord[]>([]);
+  const [featuredRequests, setFeaturedRequests] = useState<FeaturedListingRequest[]>([]);
+  const [featuredSlots, setFeaturedSlots] = useState<FeaturedListingSlot[]>([]);
+  const [sponsorBanners, setSponsorBanners] = useState<SponsorBanner[]>([]);
+  const [bannerRevenues, setBannerRevenues] = useState<BannerRevenueRecord[]>([]);
 
   // Registration Fee Settings & Telebirr Proofs
   const [regSettings, setRegSettings] = useState<RegistrationFeeSettings>(
@@ -345,6 +390,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         basMediaList,
         boardList,
         hist30dList,
+        evList,
+        evRemList,
+        evClickList,
+        evRepList,
+        monSet,
+        subList,
+        featData,
+        bannerData,
       ] = await Promise.all([
         adminFetchAllProducts(),
         listAllUsersForAdmin(),
@@ -375,6 +428,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         adminFetchAllBasmatiMedia(),
         fetchDailyPriceBoard(),
         fetchApprovedPriceHistory30Days(),
+        adminFetchAllLiveEvents(),
+        adminFetchAllLiveEventReminders(),
+        adminFetchAllLiveEventClicks(),
+        adminFetchAllLiveEventReports(),
+        fetchMonetizationSettings(),
+        adminFetchAllSubscriptions(),
+        adminFetchAllFeaturedData(),
+        adminFetchAllSponsorBannersAndRevenues(),
       ]);
 
       // Non-destructive check: ensure Basmati 5 grades are synced to Firestore /products so suppliers can submit KG prices
@@ -417,6 +478,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setBasmatiMedia(basMediaList);
       setDailyBoard(boardList);
       setPriceHistory30d(hist30dList);
+      setLiveEvents(evList);
+      setLiveReminders(evRemList);
+      setLiveClicks(evClickList);
+      setLiveReports(evRepList);
+      setMonetizationSettings(monSet);
+      setSubscriptions(subList);
+      setFeaturedRequests(featData.requests);
+      setFeaturedSlots(featData.slots);
+      setSponsorBanners(bannerData.banners);
+      setBannerRevenues(bannerData.revenues);
 
       // Resolve secure Storage blob/URLs for Admin screenshot previews
       const imageEntries: Record<string, string> = {};
@@ -1055,6 +1126,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     (m) => m.approvalStatus === 'PENDING'
   ).length;
 
+  const pendingLiveModerationCount =
+    liveEvents.filter((e) => e.approvalStatus === 'PENDING').length +
+    liveReports.filter((r) => r.status === 'OPEN').length;
+
+  const pendingMonetizationCount =
+    subscriptions.filter((s) => s.status === 'PENDING').length +
+    featuredRequests.filter((f) => f.status === 'PENDING').length;
+
   const tabs: { id: AdminTabId; label: string; icon: React.ReactNode }[] = [
     { id: 'overview', label: 'Dashboard', icon: <Shield className="w-3.5 h-3.5 text-[#c2953e]" /> },
     {
@@ -1072,6 +1151,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       id: 'basmati',
       label: `Basmati (${pendingBasmatiMediaCount})`,
       icon: <Leaf className="w-3.5 h-3.5 text-[#1e582e]" />,
+    },
+    {
+      id: 'live_events',
+      label: `Live Events (${pendingLiveModerationCount})`,
+      icon: <Radio className="w-3.5 h-3.5 text-[#991b1b]" />,
+    },
+    {
+      id: 'monetization',
+      label: `Plans & Ads (${pendingMonetizationCount})`,
+      icon: <Crown className="w-3.5 h-3.5 text-[#c2953e]" />,
     },
     {
       id: 'p2p',
@@ -3152,6 +3241,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           coinPurchases={coinPurchases}
           coinLedger={coinLedger}
           coinWallets={coinWallets}
+          subscriptions={subscriptions}
+          featuredRequests={featuredRequests}
+          bannerRevenues={bannerRevenues}
         />
       )}
 
@@ -3221,6 +3313,41 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           dailyBoard={dailyBoard}
           priceHistory={priceHistory30d}
           onRefresh={loadAdminWorkspace}
+        />
+      )}
+
+      {/* PHASE 10: LIVE EVENTS, ANALYTICS & MODERATION */}
+      {activeTab === 'live_events' && firebaseUser && (
+        <AdminLiveEventsPanel
+          lang={lang}
+          adminUid={firebaseUser.uid}
+          adminName={firebaseUser.displayName || BUSINESS_CONFIG.ownerName}
+          products={catalogList}
+          liveEvents={liveEvents}
+          reminders={liveReminders}
+          clicks={liveClicks}
+          reports={liveReports}
+          orders={orders}
+          onRefresh={loadAdminWorkspace}
+          onNotice={setNotice}
+        />
+      )}
+
+      {/* PHASE 11: SUBSCRIPTIONS, FEATURED LISTINGS & SPONSOR BANNERS */}
+      {activeTab === 'monetization' && firebaseUser && (
+        <AdminMonetizationPanel
+          lang={lang}
+          adminUid={firebaseUser.uid}
+          adminName={firebaseUser.displayName || BUSINESS_CONFIG.ownerName}
+          settings={monetizationSettings}
+          subscriptions={subscriptions}
+          featuredRequests={featuredRequests}
+          featuredSlots={featuredSlots}
+          sponsorBanners={sponsorBanners}
+          bannerRevenues={bannerRevenues}
+          onRefresh={loadAdminWorkspace}
+          onNotice={setNotice}
+          onZoomImage={setZoomProofUrl}
         />
       )}
 

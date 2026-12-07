@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
-import { LanguageCode, OrderType, Product } from '../types';
+import React, { useEffect, useState } from 'react';
+import { LanguageCode, OrderType, Product, PublicPremiumBadge } from '../types';
 import { translations } from '../utils/translations';
 import { useAuth } from '../contexts/AuthContext';
 import { startOrGetSellerCoinChat } from '../services/coinChatService';
+import { fetchPublicActivePremiumMap } from '../services/monetizationService';
 import { SellerProfileModal } from './SellerProfileModal';
 import { P2PChatModal } from './P2PChatModal';
+import { SponsorBannerStrip } from './SponsorBannerStrip';
+import { FeaturedListingsStrip } from './FeaturedListingsStrip';
 import { Search, MessageCircle, MessageSquare, MapPin, Building2, Lock, ArrowRight, TrendingUp } from 'lucide-react';
 
 interface ShopPageProps {
@@ -71,6 +74,11 @@ export const ShopPage: React.FC<ShopPageProps> = ({
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'priced' | 'unpriced'>('all');
+  const [premiumMap, setPremiumMap] = useState<Record<string, PublicPremiumBadge>>({});
+
+  useEffect(() => {
+    fetchPublicActivePremiumMap().then(setPremiumMap);
+  }, []);
 
   const canViewWholesalePrices =
     isSuperAdmin ||
@@ -83,24 +91,30 @@ export const ShopPage: React.FC<ShopPageProps> = ({
     return product.approvedRetailPrice;
   };
 
-  const filteredProducts = products.filter((product) => {
-    if (product.category === 'basmati' || product.id.startsWith('bas-')) return false;
-    if (!product.is_available) return false;
+  const filteredProducts = products
+    .filter((product) => {
+      if (product.category === 'basmati' || product.id.startsWith('bas-')) return false;
+      if (!product.is_available) return false;
 
-    const matchesSearch =
-      product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (product.description && product.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      product.code.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesSearch =
+        product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (product.description && product.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        product.code.toLowerCase().includes(searchQuery.toLowerCase());
 
-    if (!matchesSearch) return false;
+      if (!matchesSearch) return false;
 
-    const price = getActivePrice(product);
-    const hasPrice = price !== null && price !== undefined && price >= 0;
+      const price = getActivePrice(product);
+      const hasPrice = price !== null && price !== undefined && price >= 0;
 
-    if (filterType === 'priced') return hasPrice;
-    if (filterType === 'unpriced') return !hasPrice;
-    return true;
-  });
+      if (filterType === 'priced') return hasPrice;
+      if (filterType === 'unpriced') return !hasPrice;
+      return true;
+    })
+    .sort((a, b) => {
+      const aPrem = a.approvedSupplierId && premiumMap[a.approvedSupplierId]?.priorityInSearch ? 1 : 0;
+      const bPrem = b.approvedSupplierId && premiumMap[b.approvedSupplierId]?.priorityInSearch ? 1 : 0;
+      return bPrem - aPrem;
+    });
 
   return (
     <section className="py-10 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
@@ -232,6 +246,19 @@ export const ShopPage: React.FC<ShopPageProps> = ({
           )}
         </div>
       </div>
+
+      {/* Phase 11: Admin-Managed Sponsor Banners ('Beeksisa') + Featured Listings ('Filatamaa') */}
+      <SponsorBannerStrip placement="HOME_PAGE" lang={lang} />
+      <FeaturedListingsStrip
+        placement="HOME_PAGE"
+        categoryFilter="fresh"
+        products={products}
+        lang={lang}
+        orderType={mode === 'wholesale' ? 'b2b' : 'b2c'}
+        canViewWholesale={canViewWholesalePrices}
+        onSelectProductForOrder={onSelectProductForOrder}
+      />
+      <SponsorBannerStrip placement="CATEGORY_TOP" lang={lang} />
 
       {/* Product Grid */}
       {filteredProducts.length === 0 ? (

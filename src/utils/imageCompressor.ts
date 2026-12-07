@@ -346,3 +346,121 @@ export function parseExternalVideoUrl(rawUrl: string): ParsedExternalVideoLink {
   throw new Error('Only YouTube (youtube.com / youtu.be) and TikTok (tiktok.com) video links are allowed.');
 }
 
+export interface ParsedLiveStreamLink {
+  platform: 'youtube' | 'tiktok' | 'facebook';
+  canonicalUrl: string;
+  embedUrl: string | null;
+  thumbnailUrl: string | null;
+}
+
+/**
+ * Strictly parses HTTPS YouTube, TikTok, or Facebook Live URLs for Phase 10 Live Events.
+ * Never enables autoplay with sound.
+ */
+export function parseLiveStreamUrl(rawUrl: string): ParsedLiveStreamLink {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    throw new Error('Please enter a valid HTTPS YouTube, TikTok, or Facebook Live link.');
+  }
+
+  if (parsed.protocol !== 'https:') {
+    throw new Error('Only secure https:// YouTube, TikTok, or Facebook Live links are allowed.');
+  }
+
+  const host = parsed.hostname.toLowerCase();
+
+  // 1. YouTube (youtube.com / youtu.be)
+  if (
+    host === 'youtu.be' ||
+    host === 'youtube.com' ||
+    host === 'www.youtube.com' ||
+    host === 'm.youtube.com'
+  ) {
+    let videoId = '';
+    if (host === 'youtu.be') {
+      videoId = parsed.pathname.split('/').filter(Boolean)[0] || '';
+    } else if (parsed.pathname === '/watch') {
+      videoId = parsed.searchParams.get('v') || '';
+    } else {
+      const parts = parsed.pathname.split('/').filter(Boolean);
+      if ((parts[0] === 'shorts' || parts[0] === 'embed' || parts[0] === 'live') && parts[1]) {
+        videoId = parts[1];
+      }
+    }
+
+    if (!videoId || !SAFE_VIDEO_ID_RE.test(videoId) || videoId.length < 6 || videoId.length > 32) {
+      throw new Error('Could not detect a valid YouTube Live or video ID from that link.');
+    }
+
+    return {
+      platform: 'youtube',
+      canonicalUrl: `https://www.youtube.com/watch?v=${videoId}`,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=0&mute=1&rel=0`,
+      thumbnailUrl: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+    };
+  }
+
+  // 2. TikTok (tiktok.com /@handle/video/<id> or /@handle/live)
+  if (host === 'tiktok.com' || host === 'www.tiktok.com' || host === 'm.tiktok.com') {
+    const parts = parsed.pathname.split('/').filter(Boolean);
+    const videoIdx = parts.findIndex((p) => p === 'video');
+    const videoId = videoIdx >= 0 ? parts[videoIdx + 1] || '' : '';
+
+    if (videoId && /^\d{6,30}$/.test(videoId)) {
+      return {
+        platform: 'tiktok',
+        canonicalUrl: `https://www.tiktok.com/video/${videoId}`,
+        embedUrl: `https://www.tiktok.com/embed/v2/${videoId}`,
+        thumbnailUrl: null,
+      };
+    }
+
+    if (parts.length >= 2 && parts[0].startsWith('@') && parts[1] === 'live') {
+      const handle = parts[0].replace(/[^@a-zA-Z0-9_.]/g, '').slice(0, 60);
+      return {
+        platform: 'tiktok',
+        canonicalUrl: `https://www.tiktok.com/${handle}/live`,
+        embedUrl: null,
+        thumbnailUrl: null,
+      };
+    }
+
+    throw new Error(
+      'Enter a valid TikTok URL (https://www.tiktok.com/@user/live or /video/<id>).'
+    );
+  }
+
+  // 3. Facebook Live (facebook.com / fb.watch)
+  if (
+    host === 'facebook.com' ||
+    host === 'www.facebook.com' ||
+    host === 'm.facebook.com' ||
+    host === 'web.facebook.com' ||
+    host === 'fb.watch'
+  ) {
+    const pathClean = parsed.pathname.replace(/\s+/g, '');
+    if (pathClean.length < 2) {
+      throw new Error('Please paste the full Facebook Live or video URL.');
+    }
+    const canonicalUrl = `${parsed.origin}${pathClean}${parsed.search}`;
+    if (canonicalUrl.length > 480) {
+      throw new Error('Facebook URL is too long. Paste a shorter link.');
+    }
+    return {
+      platform: 'facebook',
+      canonicalUrl,
+      embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(
+        canonicalUrl
+      )}&show_text=false&autoplay=false&mute=true`,
+      thumbnailUrl: null,
+    };
+  }
+
+  throw new Error(
+    'Only YouTube (youtube.com / youtu.be), TikTok (tiktok.com), and Facebook Live (facebook.com / fb.watch) HTTPS links are allowed.'
+  );
+}
+
+

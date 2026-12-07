@@ -65,8 +65,18 @@ export const Footer: React.FC<FooterProps> = ({ lang, onNavigate, onOpenCoinTerm
                 </button>
               </li>
               <li>
+                <button onClick={() => onNavigate('live')} className="hover:text-[#f0d494] transition-colors font-semibold">
+                  {t.navLive} ({t.livePageTitle})
+                </button>
+              </li>
+              <li>
                 <button onClick={() => onNavigate('p2p')} className="hover:text-white transition-colors">
                   {t.navP2P}
+                </button>
+              </li>
+              <li>
+                <button onClick={() => onNavigate('plans')} className="hover:text-[#f0d494] transition-colors font-semibold">
+                  {t.navPlans}
                 </button>
               </li>
               <li>

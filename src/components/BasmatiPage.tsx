@@ -23,6 +23,8 @@ import { startOrGetSellerCoinChat } from '../services/coinChatService';
 import { getLocalizedMediaCaption, MediaLightboxModal } from './MediaLightboxModal';
 import { SellerProfileModal } from './SellerProfileModal';
 import { P2PChatModal } from './P2PChatModal';
+import { SponsorBannerStrip } from './SponsorBannerStrip';
+import { FeaturedListingsStrip } from './FeaturedListingsStrip';
 import {
   AlertCircle,
   CheckCircle2,
@@ -480,6 +482,18 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
 
       {/* Five Basmati Grades Grid */}
       <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-10">
+        <SponsorBannerStrip placement="BASMATI_TOP" lang={lang} />
+        <FeaturedListingsStrip
+          placement="CATEGORY_TOP"
+          categoryFilter="basmati"
+          products={basmatiGrades}
+          lang={lang}
+          orderType={pricingTier}
+          canViewWholesale={canViewWholesalePrices}
+          onSelectProductForOrder={(prod, ordType, ch) =>
+            onSelectProductForOrder(prod, ordType, ch)
+          }
+        />
         {pricingTier === 'b2b' && !canViewWholesalePrices && (
           <div className="mb-6 p-4 bg-[#fdf8ec] border border-[#e5c987] rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
             <div>

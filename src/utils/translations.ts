@@ -184,7 +184,39 @@ export const translations = {
     priceNotAvailableLabel: "Gatii gaafadhu (Price not available)",
     lastUpdatedLabel: "Yeroo dhumaa kan haaromfame",
     chart30DaysTitle: "Seenaa Gatii Dhiyeessaa Admin’n Mirkanaa'e (Guyyoota 30)",
-    contactViaCoinsNotice: "Lakkoofsi bilbilaa banaa hin jiru. Dura Coins Chat’n haasa'i; bilbilli erga ajajni mirkanaa'ee booda banama."
+    contactViaCoinsNotice: "Lakkoofsi bilbilaa banaa hin jiru. Dura Coins Chat’n haasa'i; bilbilli erga ajajni mirkanaa'ee booda banama.",
+
+    // Phase 10: Live Events
+    navLive: "Live",
+    livePageTitle: "Tamsaasa Kallattii (Live Shows)",
+    livePageSubtitle: "Tamsaasa oomishtoota mirkanaa'an (Mirkanaa'e) kallattiin ilaalaa, oomisha filatame kallattiin Website ykn WhatsApp’n ajajaa.",
+    liveFilterAll: "Hunda",
+    liveTabNow: "Amma Kallattii (Live now)",
+    liveTabUpcoming: "Kan Dhufu (Upcoming)",
+    liveTabReplays: "Irra Deebii (Replays)",
+    liveTabMyReminders: "Yaadachiisa Koo",
+    liveLoadStreamBtn: "Viidiyoo Bani (Sagalee Malee)",
+    liveOpenExternalBtn: "Linkii Kallattii Bani",
+    liveOrderNowBtn: "Amma Ajaji (Order now)",
+    liveOrderWhatsAppBtn: "WhatsApp’n Ajaji",
+    liveRemindMeBtn: "Na Yaadachiisi",
+    liveRemindedBtn: "Yaadachiisameera",
+    liveReportBtn: "Gabaasi (Report)",
+    liveFeaturedProduct: "Oomisha Agarsiifamu",
+    liveCreateTitle: "Tamsaasa Kallattii (Live Event) Qopheessi",
+    liveEmptyMsg: "Ammatti tamsaasni mirkanaa'e kutaan kana keessa hin jiru.",
+    liveLoadingMsg: "Tamsaasa kallattii fe'aa jira...",
+
+    // Phase 11: Plans, Featured Listings & Sponsor Banners
+    navPlans: "Karoora (Plans)",
+    plansPageTitle: "Karoora Miseensummaa & Dorgommii",
+    plansPageSubtitle: "Dhiyeessitootaa fi maamiltoota B2B’f: tajaajila bilisaa (FREE) hunda eegaa, barbaacha keessatti dursa argachuuf ykn xiinxala gurgurtaatiif gara PREMIUM’tti guddisi.",
+    planFreeBadge: "FREE",
+    planPremiumBadge: "PREMIUM",
+    featuredLabel: "Filatamaa",
+    sponsorLabel: "Beeksisa",
+    expiryReminderBanner: "Yaadachiisa: Karoorri PREMIUM keessan guyyoota muraasa keessatti ni xumurama. Yeroon haaromsaa!",
+    priceSetByAdminNotice: "Gatiin Admin’n hin murtoofne (Hanga Admin murteessutti eegaa)."
   },
 
   am: {
@@ -372,7 +404,39 @@ export const translations = {
     priceNotAvailableLabel: "ዋጋ አልተገኘም (Gatii gaafadhu)",
     lastUpdatedLabel: "መጨረሻ የዘመነበት ቀን",
     chart30DaysTitle: "የ30 ቀናት የጸደቀ የአቅራቢ ዋጋ ታሪክ",
-    contactViaCoinsNotice: "ክፍት ስልክ ቁጥር አይታይም። በCoins Chat ይገናኙ፤ የግል ስልክ ትዕዛዝ ከጸደቀ በኋላ ብቻ ይከፈታል።"
+    contactViaCoinsNotice: "ክፍት ስልክ ቁጥር አይታይም። በCoins Chat ይገናኙ፤ የግል ስልክ ትዕዛዝ ከጸደቀ በኋላ ብቻ ይከፈታል።",
+
+    // Phase 10: Live Events
+    navLive: "Live",
+    livePageTitle: "ቀጥታ ስርጭቶች (Live Shows)",
+    livePageSubtitle: "የተረጋገጡ አቅራቢዎችን (Mirkanaa'e) የቀጥታ ዝግጅቶች ይመልከቱ፤ የሚታየውን ምርት በድረ-ገጽ ወይም በWhatsApp ይዘዙ።",
+    liveFilterAll: "ሁሉም",
+    liveTabNow: "አሁን በቀጥታ (Live now)",
+    liveTabUpcoming: "ቀጣይ (Upcoming)",
+    liveTabReplays: "ድጋሚ እይታ (Replays)",
+    liveTabMyReminders: "የእኔ ማስታወሻዎች",
+    liveLoadStreamBtn: "ቪዲዮ ክፈት (ድምፅ ዝግ)",
+    liveOpenExternalBtn: "የቀጥታ ሊንክ ክፈት",
+    liveOrderNowBtn: "አሁን ይዘዙ (Order now)",
+    liveOrderWhatsAppBtn: "በዋትስአፕ ይዘዙ",
+    liveRemindMeBtn: "አስታውሰኝ (Remind me)",
+    liveRemindedBtn: "ማስታወሻ ተይዟል",
+    liveReportBtn: "ሪፖርት (Report)",
+    liveFeaturedProduct: "የሚቀርበው ምርት",
+    liveCreateTitle: "የቀጥታ ስርጭት (Live Event) ይፍጠሩ",
+    liveEmptyMsg: "በዚህ ክፍል ውስጥ እስካሁን የጸደቀ የቀጥታ ስርጭት የለም።",
+    liveLoadingMsg: "የቀጥታ ስርጭቶችን በመጫን ላይ...",
+
+    // Phase 11: Plans, Featured Listings & Sponsor Banners
+    navPlans: "ዕቅዶች (Plans)",
+    plansPageTitle: "የአባልነት ዕቅዶች እና ማሻሻያዎች",
+    plansPageSubtitle: "ለአቅራቢዎች እና ለB2B ደንበኞች፡ ሁሉንም ነባር ነፃ አገልግሎቶች ይዘው በፍለጋ ቅድሚያ ለማግኘት እና የሽያጭ ትንታኔ ለማየት ወደ PREMIUM ያሻሽሉ።",
+    planFreeBadge: "FREE",
+    planPremiumBadge: "PREMIUM",
+    featuredLabel: "Filatamaa",
+    sponsorLabel: "Beeksisa",
+    expiryReminderBanner: "ማሳሰቢያ፡ የPREMIUM ዕቅድዎ በ7 ቀናት ውስጥ ያበቃል። በወቅቱ ያድሱ!",
+    priceSetByAdminNotice: "ዋጋው በአስተዳዳሪ እስኪወሰን ይጠብቁ።"
   },
 
   en: {
@@ -560,6 +624,38 @@ export const translations = {
     priceNotAvailableLabel: "Price not available · Gatii gaafadhu",
     lastUpdatedLabel: "Last updated",
     chart30DaysTitle: "30-Day Admin-Approved Supplier Price History",
-    contactViaCoinsNotice: "No open phone numbers shown. Use Coins Chat beforehand; direct contact unlocks only after order confirmation."
+    contactViaCoinsNotice: "No open phone numbers shown. Use Coins Chat beforehand; direct contact unlocks only after order confirmation.",
+
+    // Phase 10: Live Events
+    navLive: "Live",
+    livePageTitle: "Live Shows & Broadcasts",
+    livePageSubtitle: "Watch scheduled product showcases from VERIFIED (Mirkanaa'e) suppliers and order directly via website or WhatsApp.",
+    liveFilterAll: "All",
+    liveTabNow: "Live now",
+    liveTabUpcoming: "Upcoming",
+    liveTabReplays: "Replays",
+    liveTabMyReminders: "My Reminders",
+    liveLoadStreamBtn: "Load Video Player (Muted)",
+    liveOpenExternalBtn: "Open Stream Link",
+    liveOrderNowBtn: "Order now",
+    liveOrderWhatsAppBtn: "Order via WhatsApp",
+    liveRemindMeBtn: "Remind me",
+    liveRemindedBtn: "Reminder saved",
+    liveReportBtn: "Report",
+    liveFeaturedProduct: "Featured Product",
+    liveCreateTitle: "Schedule a Live Event",
+    liveEmptyMsg: "No approved live events in this section yet.",
+    liveLoadingMsg: "Loading live events...",
+
+    // Phase 11: Plans, Featured Listings & Sponsor Banners
+    navPlans: "Plans",
+    plansPageTitle: "Marketplace Plans & Featured Visibility",
+    plansPageSubtitle: "For Suppliers & B2B Customers: FREE preserves every current core feature. Upgrade to PREMIUM for search priority and sales analytics set by Admin.",
+    planFreeBadge: "FREE",
+    planPremiumBadge: "PREMIUM",
+    featuredLabel: "Filatamaa",
+    sponsorLabel: "Beeksisa",
+    expiryReminderBanner: "Reminder: Your PREMIUM subscription expires soon. Renew before expiry to keep benefits.",
+    priceSetByAdminNotice: "Not priced by Admin yet (pending Admin configuration)."
   }
 };

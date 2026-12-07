@@ -124,5 +124,28 @@ service firebase.storage {
         && request.resource.size <= 2 * 1024 * 1024;
       allow delete: if isVerifiedUser() && (request.auth.uid == uploaderUid || isSuperAdmin());
     }
+
+    // Phase 11 Monetization payment screenshots (subscriptions & featured listings).
+    // Strictly private to owning user & SUPER_ADMIN; images only max 5 MB.
+    match /monetization_proofs/{userId}/{fileName} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
+      allow create, update: if isVerifiedUser()
+        && request.auth.uid == userId
+        && request.resource != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|jpg|webp|gif)');
+      allow delete: if isSuperAdmin();
+    }
+
+    // Phase 11 Admin-managed Sponsor Banner images ("Beeksisa").
+    // Public read; strictly writable/deletable by SUPER_ADMIN ONLY.
+    match /sponsor_banners/{fileName} {
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin()
+        && (request.resource == null || (
+          request.resource.size <= 5 * 1024 * 1024 &&
+          request.resource.contentType.matches('image/(png|jpeg|jpg|webp|gif)')
+        ));
+    }
   }
 }

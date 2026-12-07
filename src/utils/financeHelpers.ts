@@ -1,4 +1,5 @@
 import {
+  BannerRevenueRecord,
   CommissionRecord,
   CommissionRecordStatus,
   DeliveryRecord,
@@ -6,11 +7,13 @@ import {
   DirectoryUserRecord,
   ExpenseCategory,
   ExpenseRecord,
+  FeaturedListingRequest,
   LanguageCode,
   MarketplaceOrder,
   PaymentMethodValue,
   PaymentRecord,
   RegistrationPaymentProof,
+  SubscriptionRecord,
 } from '../types';
 import { getLocalDateStr, getOrderItems } from './orderHelpers';
 
@@ -794,3 +797,111 @@ export function buildFinancialReportCsv(report: FinancialReportSummary): string 
 
   return rows.map((r) => r.map(escapeCsvCell).join(',')).join('\n');
 }
+
+export interface MonetizationFinanceSummary {
+  activeSubscribersCount: number;
+  newThisMonthCount: number;
+  expiredThisMonthCount: number;
+  mrrETB: number;
+  subscriptionCashInPeriodETB: number;
+  featuredIncomeInPeriodETB: number;
+  bannerIncomeInPeriodETB: number;
+  expiringSoonList: (SubscriptionRecord & { daysLeft: number })[];
+}
+
+export function computeMonetizationFinanceSummary(params: {
+  subscriptions: SubscriptionRecord[];
+  featuredRequests: FeaturedListingRequest[];
+  bannerRevenues: BannerRevenueRecord[];
+  periodMode: ReportPeriodMode;
+  selectedDate: string;
+  selectedMonth: string;
+}): MonetizationFinanceSummary {
+  const {
+    subscriptions,
+    featuredRequests,
+    bannerRevenues,
+    periodMode,
+    selectedDate,
+    selectedMonth,
+  } = params;
+  const nowMs = Date.now();
+  const oneDayMs = 24 * 60 * 60 * 1000;
+  const targetMonth = selectedMonth || selectedDate.slice(0, 7);
+
+  const activeSubs = subscriptions.filter(
+    (s) => s.status === 'ACTIVE' && (s.expiryAtMs ?? 0) > nowMs
+  );
+
+  const mrrETB = Number(
+    activeSubs
+      .reduce((sum, s) => {
+        const monthlyEq =
+          s.billingCycle === 'YEARLY'
+            ? Number(s.amountPaidETB || 0) / 12
+            : Number(s.amountPaidETB || 0);
+        return sum + monthlyEq;
+      }, 0)
+      .toFixed(2)
+  );
+
+  const newThisMonthCount = subscriptions.filter(
+    (s) =>
+      (s.status === 'ACTIVE' || s.status === 'EXPIRED') &&
+      (s.startDate || s.dateKey || s.createdAt.slice(0, 10)).slice(0, 7) === targetMonth
+  ).length;
+
+  const expiredThisMonthCount = subscriptions.filter(
+    (s) =>
+      s.status === 'EXPIRED' &&
+      (s.expiryDate || s.dateKey || s.updatedAt.slice(0, 10)).slice(0, 7) === targetMonth
+  ).length;
+
+  const subscriptionCashInPeriodETB = subscriptions
+    .filter((s) => {
+      if (s.status !== 'ACTIVE' && s.status !== 'EXPIRED') return false;
+      const dStr = s.startDate || s.dateKey || s.createdAt.slice(0, 10);
+      return matchesReportPeriod(dStr, periodMode, selectedDate, selectedMonth);
+    })
+    .reduce((sum, s) => sum + Number(s.amountPaidETB || 0), 0);
+
+  const featuredIncomeInPeriodETB = featuredRequests
+    .filter((f) => {
+      if (f.status !== 'APPROVED') return false;
+      const dStr = (f.reviewedAt || f.dateKey || f.createdAt).slice(0, 10);
+      return matchesReportPeriod(dStr, periodMode, selectedDate, selectedMonth);
+    })
+    .reduce((sum, f) => sum + Number(f.amountPaidETB || 0), 0);
+
+  const bannerIncomeInPeriodETB = bannerRevenues
+    .filter((b) => {
+      const dStr = b.dateKey || b.startDate;
+      return matchesReportPeriod(dStr, periodMode, selectedDate, selectedMonth);
+    })
+    .reduce((sum, b) => sum + Number(b.feeETB || 0), 0);
+
+  const expiringSoonList = activeSubs
+    .filter(
+      (s) =>
+        typeof s.expiryAtMs === 'number' &&
+        s.expiryAtMs > nowMs &&
+        s.expiryAtMs - nowMs <= 7 * oneDayMs
+    )
+    .map((s) => ({
+      ...s,
+      daysLeft: Math.max(0, Math.ceil(((s.expiryAtMs ?? nowMs) - nowMs) / oneDayMs)),
+    }))
+    .sort((a, b) => (a.expiryAtMs ?? 0) - (b.expiryAtMs ?? 0));
+
+  return {
+    activeSubscribersCount: activeSubs.length,
+    newThisMonthCount,
+    expiredThisMonthCount,
+    mrrETB,
+    subscriptionCashInPeriodETB,
+    featuredIncomeInPeriodETB,
+    bannerIncomeInPeriodETB,
+    expiringSoonList,
+  };
+}
+

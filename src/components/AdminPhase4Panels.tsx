@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  BannerRevenueRecord,
   CoinLedgerEntry,
   CoinPurchaseRequest,
   CoinSettings,
@@ -13,6 +14,7 @@ import {
   DirectoryUserRecord,
   ExpenseCategory,
   ExpenseRecord,
+  FeaturedListingRequest,
   LanguageCode,
   MarketplaceOrder,
   PaymentMethodValue,
@@ -22,6 +24,7 @@ import {
   ProductCommissionSetting,
   RateCalculationType,
   RegistrationPaymentProof,
+  SubscriptionRecord,
 } from '../types';
 import { DEFAULT_COIN_SETTINGS } from '../data/initialData';
 import { computeCoinFinanceSummary } from '../services/coinChatService';
@@ -43,6 +46,7 @@ import {
   buildFinancialReportCsv,
   computeCustomerBalances,
   computeFinancialReport,
+  computeMonetizationFinanceSummary,
   computeSupplierBalances,
   getDeliveryStatusBadgeClass,
   getDeliveryStatusLabelPhase4,
@@ -64,6 +68,7 @@ import {
   Clock,
   Coins,
   CreditCard,
+  Crown,
   DollarSign,
   Download,
   Eye,
@@ -2207,6 +2212,9 @@ interface AdminFinancialReportsPanelProps {
   coinPurchases?: CoinPurchaseRequest[];
   coinLedger?: CoinLedgerEntry[];
   coinWallets?: CoinWallet[];
+  subscriptions?: SubscriptionRecord[];
+  featuredRequests?: FeaturedListingRequest[];
+  bannerRevenues?: BannerRevenueRecord[];
 }
 
 export const AdminFinancialReportsPanel: React.FC<AdminFinancialReportsPanelProps> = ({
@@ -2222,6 +2230,9 @@ export const AdminFinancialReportsPanel: React.FC<AdminFinancialReportsPanelProp
   coinPurchases = [],
   coinLedger = [],
   coinWallets = [],
+  subscriptions = [],
+  featuredRequests = [],
+  bannerRevenues = [],
 }) => {
   const [periodMode, setPeriodMode] = useState<ReportPeriodMode>('month');
   const [selectedDate, setSelectedDate] = useState(getLocalDateStr());
@@ -2277,6 +2288,19 @@ export const AdminFinancialReportsPanel: React.FC<AdminFinancialReportsPanelProp
     ]
   );
 
+  const monetizationSummary = useMemo(
+    () =>
+      computeMonetizationFinanceSummary({
+        subscriptions,
+        featuredRequests,
+        bannerRevenues,
+        periodMode,
+        selectedDate,
+        selectedMonth,
+      }),
+    [subscriptions, featuredRequests, bannerRevenues, periodMode, selectedDate, selectedMonth]
+  );
+
   const handleExportCsv = () => {
     const baseCsv = buildFinancialReportCsv(report);
     const coinCsvLines = [
@@ -2290,7 +2314,24 @@ export const AdminFinancialReportsPanel: React.FC<AdminFinancialReportsPanelProp
       `"Outstanding Coin Balances (Coins)","${coinSummary.outstandingCoinsCount}"`,
       `"Outstanding Coin Balances (ETB)","${coinSummary.outstandingCoinsETB}"`,
     ];
-    const csv = `${baseCsv}\n${coinCsvLines.join('\n')}`;
+    const monetizationCsvLines = [
+      '',
+      '"SUBSCRIPTIONS, FEATURED LISTINGS & SPONSOR BANNERS","Metric","Value"',
+      `"Active Subscribers","${monetizationSummary.activeSubscribersCount}"`,
+      `"New Subscribers (Selected Month)","${monetizationSummary.newThisMonthCount}"`,
+      `"Expired (Selected Month)","${monetizationSummary.expiredThisMonthCount}"`,
+      `"Recurring Monthly Revenue (MRR ETB)","${monetizationSummary.mrrETB}"`,
+      `"Subscription Cash (Period ETB)","${monetizationSummary.subscriptionCashInPeriodETB}"`,
+      `"Featured Listings Income (ETB)","${monetizationSummary.featuredIncomeInPeriodETB}"`,
+      `"Sponsor Banner Income (ETB)","${monetizationSummary.bannerIncomeInPeriodETB}"`,
+      '',
+      '"EXPIRING SUBSCRIPTIONS (<= 7 DAYS)","User","Role","Billing Cycle","Expiry Date","Days Left"',
+      ...monetizationSummary.expiringSoonList.map(
+        (sub) =>
+          `"${(sub.userName || '').replace(/"/g, '""')}","${sub.userRole}","${sub.billingCycle}","${sub.expiryDate || ''}","${sub.daysLeft}"`
+      ),
+    ];
+    const csv = `${baseCsv}\n${coinCsvLines.join('\n')}\n${monetizationCsvLines.join('\n')}`;
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -2773,6 +2814,118 @@ export const AdminFinancialReportsPanel: React.FC<AdminFinancialReportsPanelProp
               </div>
             )}
           </div>
+        </div>
+      </div>
+
+      {/* PHASE 11: SUBSCRIPTIONS, FEATURED LISTINGS & SPONSOR BANNERS REVENUE */}
+      <div className="bg-white rounded-2xl border border-[#ded7ca] p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-bold text-[#143521] font-display flex items-center gap-2">
+              <Crown className="w-4 h-4 text-[#c2953e]" />
+              <span>Plans, Featured (&quot;Filatamaa&quot;) &amp; Sponsor Banners (&quot;Beeksisa&quot;)</span>
+            </h3>
+            <p className="text-[11px] text-[#637267]">
+              Active subscribers, monthly subscription dynamics, recurring MRR, featured slot fees,
+              sponsor banner income &amp; 7-day expiry alerts
+            </p>
+          </div>
+          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#fdf6e7] text-[#9a6f1e] border border-[#e7cfa0]">
+            Period: {report.periodLabel}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+          <div className="p-3.5 rounded-xl bg-[#faf9f6] border border-[#eee8db]">
+            <span className="text-[#6e7d72]">Active Subscribers</span>
+            <div className="text-lg font-bold font-mono-numbers text-[#143521] mt-1">
+              {monetizationSummary.activeSubscribersCount.toLocaleString('en-ET')}
+            </div>
+            <div className="text-[11px] text-[#5d6a60]">Paid PREMIUM active</div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-[#faf9f6] border border-[#eee8db]">
+            <span className="text-[#6e7d72]">New This Month</span>
+            <div className="text-lg font-bold font-mono-numbers text-[#1e582e] mt-1">
+              +{monetizationSummary.newThisMonthCount.toLocaleString('en-ET')}
+            </div>
+            <div className="text-[11px] text-[#5d6a60]">
+              Expired: {monetizationSummary.expiredThisMonthCount}
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-[#faf9f6] border border-[#eee8db]">
+            <span className="text-[#6e7d72]">MRR (Monthly Eq.)</span>
+            <div className="text-lg font-bold font-mono-numbers text-[#1e582e] mt-1">
+              {monetizationSummary.mrrETB.toLocaleString('en-ET')} ETB
+            </div>
+            <div className="text-[11px] text-[#5d6a60]">Recurring run-rate</div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-[#faf9f6] border border-[#eee8db]">
+            <span className="text-[#6e7d72]">Subscription Cash</span>
+            <div className="text-lg font-bold font-mono-numbers text-[#143521] mt-1">
+              {monetizationSummary.subscriptionCashInPeriodETB.toLocaleString('en-ET')} ETB
+            </div>
+            <div className="text-[11px] text-[#5d6a60]">Collected in period</div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-[#faf9f6] border border-[#eee8db]">
+            <span className="text-[#6e7d72]">Featured Income</span>
+            <div className="text-lg font-bold font-mono-numbers text-[#9a6f1e] mt-1">
+              {monetizationSummary.featuredIncomeInPeriodETB.toLocaleString('en-ET')} ETB
+            </div>
+            <div className="text-[11px] text-[#5d6a60]">&quot;Filatamaa&quot; slots</div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-[#faf9f6] border border-[#eee8db]">
+            <span className="text-[#6e7d72]">Banner Income</span>
+            <div className="text-lg font-bold font-mono-numbers text-[#9a6f1e] mt-1">
+              {monetizationSummary.bannerIncomeInPeriodETB.toLocaleString('en-ET')} ETB
+            </div>
+            <div className="text-[11px] text-[#5d6a60]">&quot;Beeksisa&quot; sponsors</div>
+          </div>
+        </div>
+
+        <div className="border border-[#eee8db] rounded-xl overflow-hidden">
+          <div className="px-3.5 py-2.5 bg-[#f8f6f1] border-b border-[#eee8db] font-bold text-[#143521] flex items-center justify-between">
+            <span>Expiring Soon (&le; 7 Days)</span>
+            <span className="text-[11px] font-bold text-[#9a6f1e]">
+              {monetizationSummary.expiringSoonList.length} accounts
+            </span>
+          </div>
+          {monetizationSummary.expiringSoonList.length === 0 ? (
+            <p className="p-3.5 text-[#6e7d72]">
+              No active PREMIUM subscriptions expiring within the next 7 days.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#faf9f6] border-b border-[#eee8db]">
+                  <tr>
+                    <th className="py-2 px-3">Account</th>
+                    <th className="py-2 px-3">Role</th>
+                    <th className="py-2 px-3">Cycle</th>
+                    <th className="py-2 px-3">Expiry Date</th>
+                    <th className="py-2 px-3">Days Left</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#eee8db]">
+                  {monetizationSummary.expiringSoonList.map((sub) => (
+                    <tr key={sub.id}>
+                      <td className="py-2 px-3 font-bold text-[#143521]">{sub.userName}</td>
+                      <td className="py-2 px-3 uppercase text-[11px]">{sub.userRole}</td>
+                      <td className="py-2 px-3 font-mono-numbers">{sub.billingCycle}</td>
+                      <td className="py-2 px-3 font-mono-numbers">{sub.expiryDate || '-'}</td>
+                      <td className="py-2 px-3 font-bold text-[#991b1b] font-mono-numbers">
+                        {sub.daysLeft}d
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
     </div>

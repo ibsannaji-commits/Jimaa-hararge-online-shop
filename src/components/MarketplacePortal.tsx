@@ -20,6 +20,8 @@ import { BUSINESS_CONFIG, DEFAULT_REGISTRATION_SETTINGS } from '../data/initialD
 import { useAuth } from '../contexts/AuthContext';
 import { PeerSellerPortalSection } from './PeerSellerPortalSection';
 import { PhoneAuthPanel } from './PhoneAuthPanel';
+import { SupplierLiveEventsSection } from './SupplierLiveEventsSection';
+import { SupplierMonetizationSection } from './SupplierMonetizationSection';
 import {
   createMarketplaceOrder,
   fetchCommissionsForRole,
@@ -88,6 +90,7 @@ interface MarketplacePortalProps {
   products: Product[];
   onGoToAdmin: () => void;
   onOpenWallet?: (tab?: 'wallet' | 'buy' | 'terms') => void;
+  onOpenPlans?: () => void;
 }
 
 export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
@@ -95,6 +98,7 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
   products,
   onGoToAdmin,
   onOpenWallet,
+  onOpenPlans,
 }) => {
   const t = translations[lang];
   const {
@@ -1917,6 +1921,37 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
           </div>
         </div>
       )}
+
+      {/* SUPPLIER LIVE EVENTS (PHASE 10) */}
+      {effectiveRole === 'supplier' && isApproved && firebaseUser && profile && (
+        <SupplierLiveEventsSection
+          lang={lang}
+          supplierId={firebaseUser.uid}
+          supplierName={profile.account.displayName}
+          supplierTown={profile.pii?.town || 'Booke'}
+          verificationStatus={profile.account.verificationStatus || 'UNVERIFIED'}
+          isSuspended={Boolean(profile.account.isSuspended)}
+          products={products}
+        />
+      )}
+
+      {/* PHASE 11: PLANS, ANALYTICS & FEATURED LISTINGS (SUPPLIER & B2B) */}
+      {(effectiveRole === 'supplier' || effectiveRole === 'b2b_customer') &&
+        isApproved &&
+        firebaseUser &&
+        profile && (
+          <SupplierMonetizationSection
+            lang={lang}
+            userId={firebaseUser.uid}
+            userName={profile.account.displayName}
+            userRole={effectiveRole === 'b2b_customer' ? 'b2b_customer' : 'supplier'}
+            verificationStatus={profile.account.verificationStatus || 'UNVERIFIED'}
+            isSuspended={Boolean(profile.account.isSuspended)}
+            products={products}
+            orders={orders}
+            onOpenPlans={onOpenPlans}
+          />
+        )}
 
       {/* B2B CUSTOMER WORKSPACE: LINKED AGENT & MULTI-PRODUCT ORDER BUILDER */}
       {effectiveRole === 'b2b_customer' && isApproved && (

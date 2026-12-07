@@ -7,6 +7,7 @@ import {
   MarketplaceDirectoryFilters,
   OrderType,
   Product,
+  PublicPremiumBadge,
   SellerPublicProfile,
 } from '../types';
 import { translations } from '../utils/translations';
@@ -18,8 +19,10 @@ import {
   fetchPublicSellerProfiles,
 } from '../services/trustDirectoryService';
 import { startOrGetSellerCoinChat } from '../services/coinChatService';
+import { fetchPublicActivePremiumMap } from '../services/monetizationService';
 import { SellerProfileModal } from './SellerProfileModal';
 import { P2PChatModal } from './P2PChatModal';
+import { SponsorBannerStrip } from './SponsorBannerStrip';
 import {
   AlertCircle,
   BarChart3,
@@ -66,6 +69,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
   const [priceHistory, setPriceHistory] = useState<ApprovedPriceHistoryEntry[]>([]);
   const [offers, setOffers] = useState<ApprovedDirectoryOffer[]>([]);
   const [sellers, setSellers] = useState<SellerPublicProfile[]>([]);
+  const [premiumMap, setPremiumMap] = useState<Record<string, PublicPremiumBadge>>({});
 
   // Daily Board Filters
   const [boardMarketFilter, setBoardMarketFilter] = useState('all');
@@ -108,16 +112,18 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
     setLoading(true);
     setErrorMsg('');
     try {
-      const [boardRes, histRes, offRes, sellerRes] = await Promise.all([
+      const [boardRes, histRes, offRes, sellerRes, premRes] = await Promise.all([
         fetchDailyPriceBoard(),
         fetchApprovedPriceHistory30Days(),
         fetchApprovedDirectoryOffers(),
         fetchPublicSellerProfiles(),
+        fetchPublicActivePremiumMap(),
       ]);
       setDailyBoard(boardRes);
       setPriceHistory(histRes);
       setOffers(offRes);
       setSellers(sellerRes);
+      setPremiumMap(premRes);
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : 'Unable to load Daily Price Board & Directory.'
@@ -237,6 +243,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
       wholesalePrice: number | null;
       availableQty: number | null;
       updatedMs: number;
+      isPremiumPriority: boolean;
     };
 
     const rows: Row[] = [];
@@ -262,6 +269,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
         wholesalePrice: off.approvedWholesalePrice,
         availableQty: off.availableQuantity,
         updatedMs: off.approvedAtMs || 0,
+        isPremiumPriority: Boolean(premiumMap[off.supplierId]?.priorityInSearch),
       });
     });
 
@@ -284,6 +292,9 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
           wholesalePrice: prod.approvedWholesalePrice ?? null,
           availableQty: null,
           updatedMs: 0,
+          isPremiumPriority: Boolean(
+            prod.approvedSupplierId && premiumMap[prod.approvedSupplierId]?.priorityInSearch
+          ),
         });
       });
 
@@ -320,7 +331,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
       return true;
     });
 
-    // Sort
+    // Sort (Active PREMIUM suppliers receive priority boost when priorityInSearch is enabled)
     filtered.sort((a, b) => {
       if (filters.sortBy === 'price_asc') {
         const pa = a.retailPrice ?? Number.MAX_SAFE_INTEGER;
@@ -332,12 +343,15 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
         const pb = b.retailPrice ?? -1;
         return pb - pa;
       }
+      if (a.isPremiumPriority !== b.isPremiumPriority) {
+        return a.isPremiumPriority ? -1 : 1;
+      }
       if (b.updatedMs !== a.updatedMs) return b.updatedMs - a.updatedMs;
       return a.product.name.localeCompare(b.product.name);
     });
 
     return filtered;
-  }, [offers, products, sellerMap, filters, canViewWholesale]);
+  }, [offers, products, sellerMap, premiumMap, filters, canViewWholesale]);
 
   const handleChatSeller = async (params: {
     referenceId: string;
@@ -406,6 +420,8 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
           <span>{t.contactViaCoinsNotice}</span>
         </div>
       </div>
+
+      <SponsorBannerStrip placement="DIRECTORY_TOP" lang={lang} />
 
       {notice && (
         <div
@@ -904,6 +920,11 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#ecf7ed] border border-[#b8dfc0] text-[#1e582e] text-[10px] font-bold">
                             <CheckCircle2 className="w-3 h-3" />
                             <span>{t.verifiedBadgeLabel}</span>
+                          </span>
+                        )}
+                        {row.isPremiumPriority && (
+                          <span className="px-2 py-0.5 rounded-lg bg-[#143521] text-[#f0d494] text-[10px] font-bold uppercase tracking-wider">
+                            PREMIUM
                           </span>
                         )}
                       </div>

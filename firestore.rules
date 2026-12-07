@@ -316,7 +316,7 @@ service cloud.firestore {
           'unitPrice', 'subtotal', 'items', 'assignedSupplierId', 'assignedSupplierName',
           'agentId', 'referralCode', 'deliveryFee', 'deliveryStatus', 'deliveryBatchId',
           'courierName', 'courierPhone', 'status', 'statusHistory', 'paymentStatus',
-          'paidAmount', 'isCredit', 'paymentDueDate', 'createdAt', 'updatedAt'
+          'paidAmount', 'isCredit', 'paymentDueDate', 'liveEventId', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && data.orderCode is string && data.orderCode.size() >= 2 && data.orderCode.size() <= 40
@@ -353,6 +353,7 @@ service cloud.firestore {
         && (!('paidAmount' in data) || data.paidAmount == null || (data.paidAmount is number && data.paidAmount >= 0))
         && (!('isCredit' in data) || data.isCredit is bool)
         && (!('paymentDueDate' in data) || data.paymentDueDate == null || (data.paymentDueDate is string && data.paymentDueDate.size() == 10))
+        && (!('liveEventId' in data) || data.liveEventId == null || isValidId(data.liveEventId))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -542,6 +543,219 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // Phase 11 Validators
+    function isValidPlanDefinition(plan) {
+      return plan is map
+        && plan.keys().hasAll(['nameEn', 'nameOm', 'nameAm', 'featuresEn', 'featuresOm', 'featuresAm', 'priorityInSearch', 'salesAnalytics'])
+        && plan.keys().hasOnly(['nameEn', 'nameOm', 'nameAm', 'monthlyPriceETB', 'yearlyPriceETB', 'featuresEn', 'featuresOm', 'featuresAm', 'priorityInSearch', 'salesAnalytics'])
+        && plan.nameEn is string && plan.nameEn.size() >= 1 && plan.nameEn.size() <= 80
+        && plan.nameOm is string && plan.nameOm.size() >= 1 && plan.nameOm.size() <= 80
+        && plan.nameAm is string && plan.nameAm.size() >= 1 && plan.nameAm.size() <= 80
+        && (!('monthlyPriceETB' in plan) || plan.monthlyPriceETB == null || (plan.monthlyPriceETB is number && plan.monthlyPriceETB >= 0))
+        && (!('yearlyPriceETB' in plan) || plan.yearlyPriceETB == null || (plan.yearlyPriceETB is number && plan.yearlyPriceETB >= 0))
+        && plan.featuresEn is list && plan.featuresEn.size() <= 20
+        && plan.featuresOm is list && plan.featuresOm.size() <= 20
+        && plan.featuresAm is list && plan.featuresAm.size() <= 20
+        && plan.priorityInSearch is bool
+        && plan.salesAnalytics is bool;
+    }
+
+    function isValidMonetizationSettings(data) {
+      return data.keys().hasAll(['id', 'receivingNumber', 'receivingAccountName', 'freePlan', 'premiumPlan', 'featuredPricing', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'receivingNumber', 'receivingAccountName', 'freePlan', 'premiumPlan', 'featuredPricing', 'updatedByUid', 'updatedByName', 'updatedAt'])
+        && data.id == 'monetization'
+        && data.receivingNumber is string && data.receivingNumber.size() >= 6 && data.receivingNumber.size() <= 32
+        && data.receivingAccountName is string && data.receivingAccountName.size() >= 1 && data.receivingAccountName.size() <= 120
+        && isValidPlanDefinition(data.freePlan)
+        && isValidPlanDefinition(data.premiumPlan)
+        && data.featuredPricing is list && data.featuredPricing.size() <= 20
+        && (!('updatedByUid' in data) || data.updatedByUid == null || isValidId(data.updatedByUid))
+        && (!('updatedByName' in data) || data.updatedByName == null || (data.updatedByName is string && data.updatedByName.size() <= 120))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriptionRecord(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userName', 'userRole', 'plan', 'billingCycle',
+          'expectedPriceETB', 'amountPaidETB', 'paymentMethod', 'receivingNumber',
+          'transactionId', 'paymentDateTime', 'screenshotPath', 'status',
+          'dateKey', 'monthKey', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'userName', 'userRole', 'plan', 'billingCycle',
+          'expectedPriceETB', 'amountPaidETB', 'paymentMethod', 'receivingNumber',
+          'transactionId', 'paymentDateTime', 'screenshotPath', 'screenshotUrl',
+          'status', 'startDate', 'startAtMs', 'expiryDate', 'expiryAtMs',
+          'rejectionReason', 'reviewedByUid', 'reviewedByName', 'reviewedAt',
+          'dateKey', 'monthKey', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
+        && data.userRole in ['supplier', 'b2b_customer']
+        && data.plan == 'PREMIUM'
+        && data.billingCycle in ['MONTHLY', 'YEARLY']
+        && data.expectedPriceETB is number && data.expectedPriceETB > 0
+        && data.amountPaidETB is number && data.amountPaidETB > 0
+        && data.paymentMethod in ['TELEBIRR', 'EBIRR']
+        && data.receivingNumber is string && data.receivingNumber.size() >= 6 && data.receivingNumber.size() <= 32
+        && isValidId(data.transactionId)
+        && data.paymentDateTime is string && data.paymentDateTime.size() >= 4 && data.paymentDateTime.size() <= 64
+        && data.screenshotPath is string && data.screenshotPath.matches('^monetization_proofs/' + data.userId + '/.+')
+        && (!('screenshotUrl' in data) || data.screenshotUrl == null || (data.screenshotUrl is string && data.screenshotUrl.size() <= 1000))
+        && data.status in ['PENDING', 'ACTIVE', 'REJECTED', 'EXPIRED']
+        && (!('startDate' in data) || data.startDate == null || (data.startDate is string && data.startDate.size() == 10))
+        && (!('startAtMs' in data) || data.startAtMs == null || (data.startAtMs is number && data.startAtMs >= 0))
+        && (!('expiryDate' in data) || data.expiryDate == null || (data.expiryDate is string && data.expiryDate.size() == 10))
+        && (!('expiryAtMs' in data) || data.expiryAtMs == null || (data.expiryAtMs is number && data.expiryAtMs >= 0))
+        && (!('rejectionReason' in data) || data.rejectionReason == null || (data.rejectionReason is string && data.rejectionReason.size() <= 400))
+        && (!('reviewedByUid' in data) || data.reviewedByUid == null || isValidId(data.reviewedByUid))
+        && (!('reviewedByName' in data) || data.reviewedByName == null || (data.reviewedByName is string && data.reviewedByName.size() <= 120))
+        && (!('reviewedAt' in data) || data.reviewedAt == null || data.reviewedAt is string)
+        && data.dateKey is string && data.dateKey.size() == 10
+        && data.monthKey is string && data.monthKey.size() == 7
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicPremiumBadge(data) {
+      return data.keys().hasAll(['uid', 'plan', 'priorityInSearch', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'plan', 'priorityInSearch', 'expiryAtMs', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.plan in ['FREE', 'PREMIUM']
+        && data.priorityInSearch is bool
+        && (!('expiryAtMs' in data) || data.expiryAtMs == null || (data.expiryAtMs is number && data.expiryAtMs >= 0))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFeaturedRequest(data) {
+      return data.keys().hasAll([
+          'id', 'supplierId', 'supplierName', 'productId', 'productName', 'productCategory',
+          'placement', 'durationDays', 'expectedPriceETB', 'amountPaidETB',
+          'paymentMethod', 'receivingNumber', 'transactionId', 'paymentDateTime',
+          'screenshotPath', 'status', 'dateKey', 'monthKey', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'supplierId', 'supplierName', 'productId', 'productCode', 'productName', 'productCategory',
+          'placement', 'durationDays', 'expectedPriceETB', 'amountPaidETB',
+          'paymentMethod', 'receivingNumber', 'transactionId', 'paymentDateTime',
+          'screenshotPath', 'screenshotUrl', 'status', 'rejectionReason', 'featuredSlotId',
+          'reviewedByUid', 'reviewedByName', 'reviewedAt',
+          'dateKey', 'monthKey', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.supplierId)
+        && data.supplierName is string && data.supplierName.size() >= 1 && data.supplierName.size() <= 120
+        && isValidId(data.productId)
+        && (!('productCode' in data) || data.productCode == null || (data.productCode is string && data.productCode.size() <= 24))
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120
+        && data.productCategory in ['fresh', 'basmati']
+        && data.placement in ['HOME_PAGE', 'CATEGORY_TOP']
+        && data.durationDays is number && data.durationDays >= 1 && data.durationDays <= 365
+        && data.expectedPriceETB is number && data.expectedPriceETB > 0
+        && data.amountPaidETB is number && data.amountPaidETB > 0
+        && data.paymentMethod in ['TELEBIRR', 'EBIRR']
+        && data.receivingNumber is string && data.receivingNumber.size() >= 6 && data.receivingNumber.size() <= 32
+        && isValidId(data.transactionId)
+        && data.paymentDateTime is string && data.paymentDateTime.size() >= 4 && data.paymentDateTime.size() <= 64
+        && data.screenshotPath is string && data.screenshotPath.matches('^monetization_proofs/' + data.supplierId + '/.+')
+        && (!('screenshotUrl' in data) || data.screenshotUrl == null || (data.screenshotUrl is string && data.screenshotUrl.size() <= 1000))
+        && data.status in ['PENDING', 'APPROVED', 'REJECTED']
+        && (!('rejectionReason' in data) || data.rejectionReason == null || (data.rejectionReason is string && data.rejectionReason.size() <= 400))
+        && (!('featuredSlotId' in data) || data.featuredSlotId == null || isValidId(data.featuredSlotId))
+        && (!('reviewedByUid' in data) || data.reviewedByUid == null || isValidId(data.reviewedByUid))
+        && (!('reviewedByName' in data) || data.reviewedByName == null || (data.reviewedByName is string && data.reviewedByName.size() <= 120))
+        && (!('reviewedAt' in data) || data.reviewedAt == null || data.reviewedAt is string)
+        && data.dateKey is string && data.dateKey.size() == 10
+        && data.monthKey is string && data.monthKey.size() == 7
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFeaturedSlot(data) {
+      return data.keys().hasAll([
+          'id', 'requestId', 'supplierId', 'supplierName', 'productId', 'productName',
+          'productCategory', 'placement', 'durationDays', 'startDate', 'startAtMs',
+          'endDate', 'endAtMs', 'approvalStatus', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'requestId', 'supplierId', 'supplierName', 'productId', 'productCode',
+          'productName', 'productCategory', 'placement', 'durationDays', 'startDate',
+          'startAtMs', 'endDate', 'endAtMs', 'approvalStatus', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.requestId)
+        && isValidId(data.supplierId)
+        && data.supplierName is string && data.supplierName.size() >= 1 && data.supplierName.size() <= 120
+        && isValidId(data.productId)
+        && (!('productCode' in data) || data.productCode == null || (data.productCode is string && data.productCode.size() <= 24))
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120
+        && data.productCategory in ['fresh', 'basmati']
+        && data.placement in ['HOME_PAGE', 'CATEGORY_TOP']
+        && data.durationDays is number && data.durationDays >= 1
+        && data.startDate is string && data.startDate.size() == 10
+        && data.startAtMs is number && data.startAtMs >= 0
+        && data.endDate is string && data.endDate.size() == 10
+        && data.endAtMs is number && data.endAtMs >= data.startAtMs
+        && data.approvalStatus == 'APPROVED'
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSponsorBanner(data) {
+      return data.keys().hasAll([
+          'id', 'sponsorName', 'imageUrl', 'placement', 'labelText',
+          'startDate', 'startAtMs', 'endDate', 'endAtMs', 'isActive',
+          'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'sponsorName', 'imageUrl', 'storagePath', 'linkUrl', 'placement',
+          'labelText', 'startDate', 'startAtMs', 'endDate', 'endAtMs', 'isActive',
+          'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.sponsorName is string && data.sponsorName.size() >= 1 && data.sponsorName.size() <= 120
+        && data.imageUrl is string && data.imageUrl.matches('^https://.+') && data.imageUrl.size() <= 1200
+        && (!('storagePath' in data) || data.storagePath == null || (data.storagePath is string && data.storagePath.matches('^sponsor_banners/.+') && data.storagePath.size() <= 300))
+        && (!('linkUrl' in data) || data.linkUrl == null || (data.linkUrl is string && data.linkUrl.matches('^https://.+') && data.linkUrl.size() <= 600))
+        && data.placement in ['HOME_PAGE', 'CATEGORY_TOP', 'BASMATI_TOP', 'DIRECTORY_TOP']
+        && data.labelText == 'Beeksisa'
+        && data.startDate is string && data.startDate.size() == 10
+        && data.startAtMs is number && data.startAtMs >= 0
+        && data.endDate is string && data.endDate.size() == 10
+        && data.endAtMs is number && data.endAtMs >= data.startAtMs
+        && data.isActive is bool
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBannerRevenue(data) {
+      return data.keys().hasAll([
+          'id', 'bannerId', 'sponsorName', 'placement', 'feeETB',
+          'startDate', 'endDate', 'dateKey', 'monthKey', 'recordedByUid',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'bannerId', 'sponsorName', 'placement', 'feeETB',
+          'startDate', 'endDate', 'dateKey', 'monthKey', 'recordedByUid',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.bannerId)
+        && data.sponsorName is string && data.sponsorName.size() >= 1 && data.sponsorName.size() <= 120
+        && data.placement in ['HOME_PAGE', 'CATEGORY_TOP', 'BASMATI_TOP', 'DIRECTORY_TOP']
+        && data.feeETB is number && data.feeETB >= 0
+        && data.startDate is string && data.startDate.size() == 10
+        && data.endDate is string && data.endDate.size() == 10
+        && data.dateKey is string && data.dateKey.size() == 10
+        && data.monthKey is string && data.monthKey.size() == 7
+        && isValidId(data.recordedByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // -----------------------------------------------------------------------
     // 4. COLLECTION MATCH RULES
     // -----------------------------------------------------------------------
@@ -562,14 +776,15 @@ service cloud.firestore {
       allow update, delete: if isValidId(adminId) && isAdmin();
     }
 
-    // Settings (Registration, P2P commission, and Coin rules settings)
+    // Settings (Registration, P2P commission, Coin rules, and Monetization Plans settings)
     match /settings/{settingId} {
-      allow get: if settingId in ['registration', 'coins'] || (settingId == 'p2p' && isSignedIn());
+      allow get: if settingId in ['registration', 'coins', 'monetization'] || (settingId == 'p2p' && isSignedIn());
       allow list: if isAdmin();
       allow create, update: if isAdmin() && (
         (settingId == 'registration' && isValidRegistrationSettings(incoming()) && incoming().updatedAt == request.time) ||
         (settingId == 'p2p' && isValidP2PSettings(incoming()) && incoming().updatedAt == request.time) ||
-        (settingId == 'coins' && isValidCoinSettings(incoming()) && incoming().updatedAt == request.time)
+        (settingId == 'coins' && isValidCoinSettings(incoming()) && incoming().updatedAt == request.time) ||
+        (settingId == 'monetization' && isValidMonetizationSettings(incoming()) && incoming().updatedAt == request.time)
       );
       allow delete: if false;
     }
@@ -1791,6 +2006,102 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidLiveEvent(data) {
+      return data.keys().hasAll([
+          'id', 'supplierId', 'supplierName', 'supplierTown', 'creatorRole',
+          'verificationStatus', 'title', 'description', 'scheduledAt', 'scheduledAtMs',
+          'liveState', 'productId', 'productName', 'productCategory', 'salesUnit',
+          'platform', 'sourceUrl', 'approvalStatus', 'isHidden', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'supplierId', 'supplierName', 'supplierTown', 'creatorRole',
+          'verificationStatus', 'title', 'description', 'scheduledAt', 'scheduledAtMs',
+          'liveState', 'productId', 'productCode', 'productName', 'productCategory',
+          'salesUnit', 'platform', 'sourceUrl', 'embedUrl', 'thumbnailUrl',
+          'approvalStatus', 'isHidden', 'adminNote', 'reviewedByUid', 'reviewedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.supplierId)
+        && data.supplierName is string && data.supplierName.size() >= 1 && data.supplierName.size() <= 120
+        && data.supplierTown is string && data.supplierTown.size() >= 1 && data.supplierTown.size() <= 100
+        && data.creatorRole in ['supplier', 'super_admin']
+        && data.verificationStatus in ['UNVERIFIED', 'VERIFIED', 'SUSPENDED']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 140
+        && data.description is string && data.description.size() <= 1200
+        && data.scheduledAt is string && data.scheduledAt.size() >= 10 && data.scheduledAt.size() <= 64
+        && data.scheduledAtMs is number && data.scheduledAtMs > 0
+        && data.liveState in ['UPCOMING', 'LIVE', 'REPLAY']
+        && isValidId(data.productId)
+        && (!('productCode' in data) || data.productCode == null || (data.productCode is string && data.productCode.size() <= 24))
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120
+        && data.productCategory in ['fresh', 'basmati']
+        && data.salesUnit in ['firii', 'kg']
+        && data.platform in ['youtube', 'tiktok', 'facebook']
+        && data.sourceUrl is string && data.sourceUrl.size() >= 10 && data.sourceUrl.size() <= 500
+        && data.sourceUrl.matches('^https://.*')
+        && (!('embedUrl' in data) || data.embedUrl == null || (data.embedUrl is string && data.embedUrl.size() <= 600 && data.embedUrl.matches('^https://.*')))
+        && (!('thumbnailUrl' in data) || data.thumbnailUrl == null || (data.thumbnailUrl is string && data.thumbnailUrl.size() <= 500 && data.thumbnailUrl.matches('^https://.*')))
+        && data.approvalStatus in ['PENDING', 'APPROVED', 'REJECTED']
+        && data.isHidden is bool
+        && (!('adminNote' in data) || data.adminNote == null || (data.adminNote is string && data.adminNote.size() <= 400))
+        && (!('reviewedByUid' in data) || data.reviewedByUid == null || isValidId(data.reviewedByUid))
+        && (!('reviewedAt' in data) || data.reviewedAt == null || (data.reviewedAt is string && data.reviewedAt.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLiveEventReminder(data) {
+      return data.keys().hasAll([
+          'id', 'eventId', 'userId', 'eventTitle', 'scheduledAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'eventId', 'userId', 'eventTitle', 'scheduledAt', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.eventId)
+        && isValidId(data.userId)
+        && data.eventTitle is string && data.eventTitle.size() >= 1 && data.eventTitle.size() <= 140
+        && data.scheduledAt is string && data.scheduledAt.size() >= 10 && data.scheduledAt.size() <= 64
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLiveEventClick(data) {
+      return data.keys().hasAll(['id', 'eventId', 'clickType', 'productId', 'userId', 'createdAt'])
+        && data.keys().hasOnly(['id', 'eventId', 'clickType', 'productId', 'userId', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.eventId)
+        && data.clickType in ['WEBSITE', 'WHATSAPP']
+        && isValidId(data.productId)
+        && isValidId(data.userId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLiveEventReport(data) {
+      return data.keys().hasAll([
+          'id', 'eventId', 'eventTitle', 'supplierId', 'reporterId', 'reporterName',
+          'reason', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'eventId', 'eventTitle', 'supplierId', 'reporterId', 'reporterName',
+          'reason', 'status', 'adminNote', 'resolvedByUid', 'resolvedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.eventId)
+        && data.eventTitle is string && data.eventTitle.size() >= 1 && data.eventTitle.size() <= 140
+        && isValidId(data.supplierId)
+        && isValidId(data.reporterId)
+        && data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 120
+        && data.reason is string && data.reason.size() >= 4 && data.reason.size() <= 500
+        && data.status in ['OPEN', 'RESOLVED', 'DISMISSED']
+        && (!('adminNote' in data) || data.adminNote == null || (data.adminNote is string && data.adminNote.size() <= 400))
+        && (!('resolvedByUid' in data) || data.resolvedByUid == null || isValidId(data.resolvedByUid))
+        && (!('resolvedAt' in data) || data.resolvedAt == null || (data.resolvedAt is string && data.resolvedAt.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function p2pChatData(chatId) {
       return get(/databases/$(database)/documents/p2p_chats/$(chatId)).data;
     }
@@ -2260,6 +2571,293 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;
       allow delete: if isValidId(offerId) && isAdmin();
+    }
+
+    // Phase 10: Scheduled Live Events (Public sees APPROVED & non-hidden events only;
+    // Verified Suppliers & Super Admin can create; suppliers edit only their own.)
+    match /live_events/{eventId} {
+      allow get: if isValidId(eventId) && (
+        (existing().approvalStatus == 'APPROVED' && existing().isHidden == false) ||
+        isAdmin() ||
+        (isSignedIn() && existing().supplierId == request.auth.uid)
+      );
+      allow list: if (resource.data.approvalStatus == 'APPROVED' && resource.data.isHidden == false)
+        || isAdmin()
+        || (isSignedIn() && resource.data.supplierId == request.auth.uid);
+      allow create: if isValidId(eventId) && isVerifiedUser()
+        && isValidLiveEvent(incoming())
+        && incoming().id == eventId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin() &&
+            incoming().supplierId == request.auth.uid &&
+            incoming().creatorRole == 'super_admin' &&
+            incoming().approvalStatus in ['APPROVED', 'PENDING']
+          ) ||
+          (
+            isApprovedSupplier() &&
+            isActiveAccount() &&
+            isNotSuspended() &&
+            incoming().supplierId == request.auth.uid &&
+            incoming().creatorRole == 'supplier' &&
+            incoming().verificationStatus == 'VERIFIED' &&
+            incoming().approvalStatus == 'PENDING' &&
+            incoming().isHidden == false &&
+            (!('reviewedByUid' in incoming()) || incoming().reviewedByUid == null) &&
+            (!('adminNote' in incoming()) || incoming().adminNote == null)
+          )
+        );
+      allow update: if isValidId(eventId) && isVerifiedUser()
+        && isValidLiveEvent(incoming())
+        && incoming().id == existing().id
+        && incoming().supplierId == existing().supplierId
+        && incoming().creatorRole == existing().creatorRole
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isApprovedSupplier() &&
+            isActiveAccount() &&
+            isNotSuspended() &&
+            existing().supplierId == request.auth.uid &&
+            incoming().approvalStatus == existing().approvalStatus &&
+            incoming().isHidden == existing().isHidden &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'scheduledAt', 'scheduledAtMs', 'liveState',
+              'platform', 'sourceUrl', 'embedUrl', 'thumbnailUrl', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(eventId) && isVerifiedUser() && (
+        isAdmin() ||
+        (
+          isApprovedSupplier() &&
+          isActiveAccount() &&
+          existing().supplierId == request.auth.uid &&
+          existing().approvalStatus != 'APPROVED'
+        )
+      );
+    }
+
+    // Phase 10: Saved "Remind me" toggles (owner & Super Admin only)
+    match /live_event_reminders/{reminderId} {
+      allow get: if isValidId(reminderId) && isVerifiedUser() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.userId == request.auth.uid || isAdmin()
+      );
+      allow create: if isValidId(reminderId) && isVerifiedUser()
+        && isValidLiveEventReminder(incoming())
+        && incoming().id == reminderId
+        && reminderId == (incoming().eventId + '_' + request.auth.uid)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/live_events/$(incoming().eventId))
+        && get(/databases/$(database)/documents/live_events/$(incoming().eventId)).data.approvalStatus == 'APPROVED';
+      allow update: if false;
+      allow delete: if isValidId(reminderId) && isVerifiedUser() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+    }
+
+    // Phase 10: Live Event Order Click Analytics (Super Admin reads all; verified users record own click)
+    match /live_event_clicks/{clickId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(clickId) && isVerifiedUser()
+        && isValidLiveEventClick(incoming())
+        && incoming().id == clickId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/live_events/$(incoming().eventId))
+        && get(/databases/$(database)/documents/live_events/$(incoming().eventId)).data.approvalStatus == 'APPROVED';
+      allow update, delete: if false;
+    }
+
+    // Phase 10: Live Event Moderation Reports (reporter & Super Admin read; Super Admin resolves)
+    match /live_event_reports/{reportId} {
+      allow get: if isValidId(reportId) && isVerifiedUser() && (
+        existing().reporterId == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.reporterId == request.auth.uid || isAdmin()
+      );
+      allow create: if isValidId(reportId) && isVerifiedUser()
+        && isValidLiveEventReport(incoming())
+        && incoming().id == reportId
+        && incoming().reporterId == request.auth.uid
+        && incoming().status == 'OPEN'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/live_events/$(incoming().eventId));
+      allow update, delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // Phase 11: Unique Telebirr/EBIRR Transaction ID registry for Plans & Featured Listings
+    match /monetization_used_tx_ids/{txId} {
+      allow get: if isValidId(txId) && isVerifiedUser();
+      allow list: if false;
+      allow create: if isValidId(txId) && isVerifiedUser()
+        && isValidUsedTxId(incoming())
+        && incoming().txId == txId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && !exists(/databases/$(database)/documents/monetization_used_tx_ids/$(txId));
+      allow update: if false;
+      allow delete: if isValidId(txId) && isAdmin();
+    }
+
+    // Phase 11: Subscriptions (private to owning SUPPLIER / B2B_CUSTOMER & SUPER_ADMIN)
+    match /subscriptions/{subId} {
+      allow get: if isValidId(subId) && isVerifiedUser() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.userId == request.auth.uid || isAdmin()
+      );
+      allow create: if isValidId(subId) && isVerifiedUser()
+        && isActiveAccount()
+        && isNotSuspended()
+        && isValidSubscriptionRecord(incoming())
+        && incoming().id == subId
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'PENDING'
+        && (!('reviewedByUid' in incoming()) || incoming().reviewedByUid == null)
+        && (!('startAtMs' in incoming()) || incoming().startAtMs == null)
+        && (!('expiryAtMs' in incoming()) || incoming().expiryAtMs == null)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && getAfter(/databases/$(database)/documents/monetization_used_tx_ids/$(incoming().transactionId)).data.ownerUid == request.auth.uid;
+      allow update: if isValidId(subId) && isVerifiedUser()
+        && isValidSubscriptionRecord(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid &&
+            existing().status == 'ACTIVE' &&
+            incoming().status == 'EXPIRED' &&
+            existing().expiryAtMs != null &&
+            existing().expiryAtMs <= request.time.toMillis() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(subId) && isAdmin();
+    }
+
+    // Phase 11: Public Non-PII Premium Badge (zero payment data; search priority only)
+    match /premium_badges/{userId} {
+      allow get, list: if true;
+      allow create: if isValidId(userId) && isAdmin()
+        && isValidPublicPremiumBadge(incoming())
+        && incoming().uid == userId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerifiedUser()
+        && isValidPublicPremiumBadge(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            existing().plan == 'PREMIUM' &&
+            incoming().plan == 'FREE' &&
+            incoming().priorityInSearch == false &&
+            existing().expiryAtMs != null &&
+            existing().expiryAtMs <= request.time.toMillis() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['plan', 'priorityInSearch', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Phase 11: Private Featured Listing Payment Requests (VERIFIED suppliers & Super Admin only)
+    match /featured_requests/{reqId} {
+      allow get: if isValidId(reqId) && isVerifiedUser() && (
+        existing().supplierId == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.supplierId == request.auth.uid || isAdmin()
+      );
+      allow create: if isValidId(reqId) && isApprovedSupplier()
+        && isValidFeaturedRequest(incoming())
+        && incoming().id == reqId
+        && incoming().supplierId == request.auth.uid
+        && incoming().status == 'PENDING'
+        && (!('featuredSlotId' in incoming()) || incoming().featuredSlotId == null)
+        && (!('reviewedByUid' in incoming()) || incoming().reviewedByUid == null)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && getAfter(/databases/$(database)/documents/monetization_used_tx_ids/$(incoming().transactionId)).data.ownerUid == request.auth.uid;
+      allow update, delete: if isValidId(reqId) && isAdmin();
+    }
+
+    // Phase 11: Public Approved Featured Listings ("Filatamaa", zero payment details)
+    match /featured_listings/{slotId} {
+      allow get: if isValidId(slotId) && (
+        (existing().approvalStatus == 'APPROVED' && existing().isActive == true) ||
+        isAdmin() ||
+        (isSignedIn() && existing().supplierId == request.auth.uid)
+      );
+      allow list: if (resource.data.approvalStatus == 'APPROVED' && resource.data.isActive == true)
+        || isAdmin()
+        || (isSignedIn() && resource.data.supplierId == request.auth.uid);
+      allow create, delete: if isValidId(slotId) && isAdmin();
+      allow update: if isValidId(slotId) && isVerifiedUser()
+        && isValidFeaturedSlot(incoming())
+        && incoming().id == existing().id
+        && incoming().supplierId == existing().supplierId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().supplierId == request.auth.uid &&
+            existing().isActive == true &&
+            incoming().isActive == false &&
+            existing().endAtMs <= request.time.toMillis() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'updatedAt'])
+          )
+        );
+    }
+
+    // Phase 11: Admin-Managed Sponsor Banners ("Beeksisa", NO self-serve ads)
+    match /sponsor_banners/{bannerId} {
+      allow get: if isValidId(bannerId) && (existing().isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isValidId(bannerId) && isAdmin()
+        && isValidSponsorBanner(incoming())
+        && incoming().id == bannerId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bannerId) && isAdmin()
+        && isValidSponsorBanner(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(bannerId) && isAdmin();
+    }
+
+    // Phase 11: Admin-Only Sponsor Banner Revenue Ledger
+    match /banner_revenues/{bannerId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(bannerId) && isAdmin()
+        && isValidBannerRevenue(incoming())
+        && incoming().id == bannerId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bannerId) && isAdmin()
+        && isValidBannerRevenue(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(bannerId) && isAdmin();
     }
   }
 }

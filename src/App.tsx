@@ -17,10 +17,12 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { P2PMarketplacePage } from './components/P2PMarketplacePage';
 import { BasmatiPage } from './components/BasmatiPage';
 import { DirectoryBoardPage } from './components/DirectoryBoardPage';
+import { LiveEventsPage } from './components/LiveEventsPage';
+import { PlansPage } from './components/PlansPage';
 import { OrderInquiryModal } from './components/OrderInquiryModal';
 import { CoinWalletModal, WalletModalTab } from './components/CoinWalletModal';
 import { Footer } from './components/Footer';
-import { Store, Building2, ShoppingBag, UserCheck, TrendingUp, Shield, Leaf } from 'lucide-react';
+import { Store, Building2, ShoppingBag, UserCheck, TrendingUp, Shield, Leaf, Radio, Crown } from 'lucide-react';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<AppTab>('retail');
@@ -34,6 +36,7 @@ export default function App() {
   const [selectedOrderType, setSelectedOrderType] = useState<OrderType>('b2c');
   const [selectedOrderChannel, setSelectedOrderChannel] = useState<'WEBSITE' | 'WHATSAPP'>('WEBSITE');
   const [selectedInitialQty, setSelectedInitialQty] = useState<number | undefined>(undefined);
+  const [selectedLiveEventId, setSelectedLiveEventId] = useState<string | null>(null);
 
   // Coins Wallet & Draft Terms modal state
   const [walletModalOpen, setWalletModalOpen] = useState(false);
@@ -64,7 +67,8 @@ export default function App() {
     product?: Product,
     orderType: OrderType = 'b2c',
     preferredChannel: 'WEBSITE' | 'WHATSAPP' = 'WEBSITE',
-    initialQty?: number
+    initialQty?: number,
+    liveEventId?: string | null
   ) => {
     if (product) {
       setSelectedProductForOrder(product);
@@ -76,6 +80,7 @@ export default function App() {
       setSelectedOrderType(currentTab === 'wholesale' ? 'b2b' : 'b2c');
       setSelectedInitialQty(undefined);
     }
+    setSelectedLiveEventId(liveEventId ?? null);
     setSelectedOrderChannel(preferredChannel);
     setOrderModalOpen(true);
   };
@@ -164,11 +169,29 @@ export default function App() {
           />
         )}
 
+        {currentTab === 'live' && (
+          <LiveEventsPage
+            products={products}
+            lang={lang}
+            onSelectProductForOrder={(prod, ordType, ch, qty, liveEvId) =>
+              handleOpenOrderModal(prod, ordType, ch, qty, liveEvId)
+            }
+            onOpenPortal={() => setCurrentTab('portal')}
+          />
+        )}
+
         {currentTab === 'p2p' && (
           <P2PMarketplacePage
             lang={lang}
             onOpenPortal={() => setCurrentTab('portal')}
             onOpenBuyCoins={() => openWalletModal('buy')}
+          />
+        )}
+
+        {currentTab === 'plans' && (
+          <PlansPage
+            lang={lang}
+            onOpenPortal={() => setCurrentTab('portal')}
           />
         )}
 
@@ -190,6 +213,7 @@ export default function App() {
             products={products}
             onGoToAdmin={() => setCurrentTab('admin')}
             onOpenWallet={(tab) => openWalletModal(tab || 'wallet')}
+            onOpenPlans={() => setCurrentTab('plans')}
           />
         )}
 
@@ -205,8 +229,12 @@ export default function App() {
           initialOrderType={selectedOrderType}
           initialChannel={selectedOrderChannel}
           initialQuantity={selectedInitialQty}
+          liveEventId={selectedLiveEventId}
           lang={lang}
-          onClose={() => setOrderModalOpen(false)}
+          onClose={() => {
+            setOrderModalOpen(false);
+            setSelectedLiveEventId(null);
+          }}
           onOpenPortal={() => {
             setOrderModalOpen(false);
             setCurrentTab('portal');
@@ -241,12 +269,12 @@ export default function App() {
       {/* Android Mobile-First Compact Bottom Navigation Bar (<= 64px height, >= 44px tap targets) */}
       <nav
         aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#fcfbf9]/95 backdrop-blur-md border-t border-[#e8e2d5] grid grid-cols-7 items-center px-0.5"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#fcfbf9]/95 backdrop-blur-md border-t border-[#e8e2d5] flex items-center justify-between overflow-x-auto px-1"
       >
         <button
           type="button"
           onClick={() => setCurrentTab('retail')}
-          className={`flex flex-col items-center justify-center min-h-[44px] text-[9px] sm:text-[10px] font-bold ${
+          className={`flex-1 min-w-[44px] flex flex-col items-center justify-center min-h-[44px] text-[9px] font-bold ${
             currentTab === 'retail' ? 'text-[#143521]' : 'text-[#6c7b70]'
           }`}
         >
@@ -257,7 +285,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => setCurrentTab('wholesale')}
-          className={`flex flex-col items-center justify-center min-h-[44px] text-[9px] sm:text-[10px] font-bold ${
+          className={`flex-1 min-w-[44px] flex flex-col items-center justify-center min-h-[44px] text-[9px] font-bold ${
             currentTab === 'wholesale' ? 'text-[#143521]' : 'text-[#6c7b70]'
           }`}
         >
@@ -268,7 +296,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => setCurrentTab('basmati')}
-          className={`flex flex-col items-center justify-center min-h-[44px] text-[9px] sm:text-[10px] font-bold ${
+          className={`flex-1 min-w-[44px] flex flex-col items-center justify-center min-h-[44px] text-[9px] font-bold ${
             currentTab === 'basmati' ? 'text-[#143521]' : 'text-[#6c7b70]'
           }`}
         >
@@ -278,8 +306,19 @@ export default function App() {
 
         <button
           type="button"
+          onClick={() => setCurrentTab('live')}
+          className={`flex-1 min-w-[44px] flex flex-col items-center justify-center min-h-[44px] text-[9px] font-bold ${
+            currentTab === 'live' ? 'text-[#991b1b]' : 'text-[#6c7b70]'
+          }`}
+        >
+          <Radio className="w-4 h-4 mb-0.5 text-[#991b1b]" />
+          <span>Live</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setCurrentTab('p2p')}
-          className={`flex flex-col items-center justify-center min-h-[44px] text-[9px] sm:text-[10px] font-bold ${
+          className={`flex-1 min-w-[44px] flex flex-col items-center justify-center min-h-[44px] text-[9px] font-bold ${
             currentTab === 'p2p' ? 'text-[#143521]' : 'text-[#6c7b70]'
           }`}
         >
@@ -290,7 +329,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => setCurrentTab('portal')}
-          className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-bold ${
+          className={`flex-1 min-w-[44px] flex flex-col items-center justify-center min-h-[44px] text-[9px] font-bold ${
             currentTab === 'portal' ? 'text-[#143521]' : 'text-[#6c7b70]'
           }`}
         >
@@ -301,7 +340,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => setCurrentTab('directory')}
-          className={`flex flex-col items-center justify-center min-h-[44px] text-[9px] sm:text-[10px] font-bold ${
+          className={`flex-1 min-w-[44px] flex flex-col items-center justify-center min-h-[44px] text-[9px] font-bold ${
             currentTab === 'directory' ? 'text-[#143521]' : 'text-[#6c7b70]'
           }`}
         >
@@ -311,8 +350,19 @@ export default function App() {
 
         <button
           type="button"
+          onClick={() => setCurrentTab('plans')}
+          className={`flex-1 min-w-[44px] flex flex-col items-center justify-center min-h-[44px] text-[9px] font-bold ${
+            currentTab === 'plans' ? 'text-[#143521]' : 'text-[#6c7b70]'
+          }`}
+        >
+          <Crown className="w-4 h-4 mb-0.5 text-[#c2953e]" />
+          <span>Plans</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setCurrentTab('admin')}
-          className={`flex flex-col items-center justify-center min-h-[44px] text-[10px] font-bold ${
+          className={`flex-1 min-w-[44px] flex flex-col items-center justify-center min-h-[44px] text-[9px] font-bold ${
             currentTab === 'admin' ? 'text-[#143521]' : 'text-[#6c7b70]'
           }`}
         >

@@ -143,6 +143,7 @@
         "status": { "type": "string", "enum": ["PRICE_REQUEST", "pending", "confirmed", "in_delivery", "completed", "cancelled", "quoted", "in_fulfillment", "delivered"] },
         "statusHistory": { "type": "array" },
         "paymentStatus": { "type": "string", "enum": ["unpaid", "partial", "paid"] },
+        "liveEventId": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -850,6 +851,90 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "offerId", "productId", "productName", "category", "salesUnit", "supplierId", "supplierName", "town", "availableQuantity", "verificationStatus", "isActive", "approvedAtMs", "createdAt", "updatedAt"]
+    },
+    "LiveEvent": {
+      "title": "LiveEvent",
+      "description": "Scheduled supplier or Super Admin live stream event (YouTube, TikTok, or Facebook Live) featuring a Fresh or Basmati catalog product.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplierId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "supplierTown": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "creatorRole": { "type": "string", "enum": ["supplier", "super_admin"] },
+        "verificationStatus": { "type": "string", "enum": ["UNVERIFIED", "VERIFIED", "SUSPENDED"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "scheduledAt": { "type": "string", "minLength": 10, "maxLength": 64 },
+        "scheduledAtMs": { "type": "number" },
+        "liveState": { "type": "string", "enum": ["UPCOMING", "LIVE", "REPLAY"] },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productCode": { "type": "string", "maxLength": 24 },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "productCategory": { "type": "string", "enum": ["fresh", "basmati"] },
+        "salesUnit": { "type": "string", "enum": ["firii", "kg"] },
+        "platform": { "type": "string", "enum": ["youtube", "tiktok", "facebook"] },
+        "sourceUrl": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "embedUrl": { "type": "string", "maxLength": 600 },
+        "thumbnailUrl": { "type": "string", "maxLength": 500 },
+        "approvalStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "isHidden": { "type": "boolean" },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "reviewedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "supplierId", "supplierName", "supplierTown", "creatorRole", "verificationStatus", "title", "description", "scheduledAt", "scheduledAtMs", "liveState", "productId", "productName", "productCategory", "salesUnit", "platform", "sourceUrl", "approvalStatus", "isHidden", "createdAt", "updatedAt"]
+    },
+    "LiveEventReminder": {
+      "title": "LiveEventReminder",
+      "description": "Logged-in user saved reminder for a Live Event (deterministic ID `${eventId}_${userId}`).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 256, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "eventTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "scheduledAt": { "type": "string", "minLength": 10, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "eventId", "userId", "eventTitle", "scheduledAt", "createdAt"]
+    },
+    "LiveEventClick": {
+      "title": "LiveEventClick",
+      "description": "Verified-user click tracking for Order now and Order via WhatsApp buttons on Live Events.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "clickType": { "type": "string", "enum": ["WEBSITE", "WHATSAPP"] },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "eventId", "clickType", "productId", "userId", "createdAt"]
+    },
+    "LiveEventReport": {
+      "title": "LiveEventReport",
+      "description": "Private moderation report submitted against a Live Event and reviewed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "eventTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "supplierId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reporterId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reporterName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reason": { "type": "string", "minLength": 4, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["OPEN", "RESOLVED", "DISMISSED"] },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "resolvedByUid": { "type": "string", "maxLength": 128 },
+        "resolvedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "eventId", "eventTitle", "supplierId", "reporterId", "reporterName", "reason", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -1012,6 +1097,50 @@
     "/approved_directory_offers/{offerId}": {
       "schema": { "$ref": "#/entities/ApprovedDirectoryOffer" },
       "description": "Admin-published supplier offers powering multi-filter marketplace directory (Basmati + Fresh)."
+    },
+    "/live_events/{eventId}": {
+      "schema": { "$ref": "#/entities/LiveEvent" },
+      "description": "Scheduled live events; public reads ONLY APPROVED non-hidden events; suppliers read/edit ONLY their own."
+    },
+    "/live_event_reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/LiveEventReminder" },
+      "description": "Saved user reminders for live events readable by owning user and Super Admin."
+    },
+    "/live_event_clicks/{clickId}": {
+      "schema": { "$ref": "#/entities/LiveEventClick" },
+      "description": "Live event order click telemetry readable strictly by Super Admin."
+    },
+    "/live_event_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/LiveEventReport" },
+      "description": "Moderation reports against live events readable by reporter and Super Admin."
+    },
+    "/monetization_used_tx_ids/{txId}": {
+      "schema": { "$ref": "#/entities/UsedTransactionId" },
+      "description": "Unique Telebirr/EBIRR transaction ID index blocking TxID reuse across subscriptions and featured requests."
+    },
+    "/subscriptions/{subId}": {
+      "schema": { "type": "object" },
+      "description": "Private subscription records for SUPPLIER and B2B_CUSTOMER accounts (readable by owner and Super Admin)."
+    },
+    "/premium_badges/{userId}": {
+      "schema": { "type": "object" },
+      "description": "Public non-PII plan tier badge ('FREE' | 'PREMIUM') enabling priority search ranking without leaking subscription payment details."
+    },
+    "/featured_requests/{reqId}": {
+      "schema": { "type": "object" },
+      "description": "Private supplier Featured Listing payment requests (Telebirr/EBIRR screenshot & TxID readable ONLY by owning supplier and Super Admin)."
+    },
+    "/featured_listings/{slotId}": {
+      "schema": { "type": "object" },
+      "description": "Public approved Featured Listing ('Filatamaa') slots with fair rotation and strict start/end timestamps (zero payment data)."
+    },
+    "/sponsor_banners/{bannerId}": {
+      "schema": { "type": "object" },
+      "description": "Admin-managed sponsor banners ('Beeksisa') with strict placement and date range (zero self-serve ads)."
+    },
+    "/banner_revenues/{bannerId}": {
+      "schema": { "type": "object" },
+      "description": "Super Admin-only sponsor banner income ledger for financial reports and CSV export."
     }
   }
 }

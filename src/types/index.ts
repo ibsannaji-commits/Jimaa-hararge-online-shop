@@ -264,6 +264,7 @@ export interface MarketplaceOrder {
   paidAmount?: number;
   isCredit?: boolean;
   paymentDueDate?: string | null; // YYYY-MM-DD for pay-after-sales-day credit
+  liveEventId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -930,5 +931,243 @@ export interface MarketplaceDirectoryFilters {
   verifiedOnly: boolean;
   sortBy: 'newest' | 'price_asc' | 'price_desc';
 }
+
+// =========================================================================
+// PHASE 10: LIVE EVENTS (SCHEDULED LIVE SHOWS)
+// =========================================================================
+
+export type LiveEventPlatform = 'youtube' | 'tiktok' | 'facebook';
+export type LiveEventApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type LiveEventScheduleState = 'UPCOMING' | 'LIVE' | 'REPLAY';
+export type LiveEventReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
+
+export interface LiveEvent {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  supplierTown: string;
+  creatorRole: 'supplier' | 'super_admin';
+  verificationStatus: VerificationStatus;
+  title: string;
+  description: string;
+  scheduledAt: string; // ISO datetime string
+  scheduledAtMs: number;
+  liveState: LiveEventScheduleState;
+  productId: string;
+  productCode?: string | null;
+  productName: string;
+  productCategory: ProductCategory;
+  salesUnit: SalesUnit;
+  platform: LiveEventPlatform;
+  sourceUrl: string;
+  embedUrl: string | null;
+  thumbnailUrl?: string | null;
+  approvalStatus: LiveEventApprovalStatus;
+  isHidden: boolean;
+  adminNote?: string | null;
+  reviewedByUid?: string | null;
+  reviewedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LiveEventReminder {
+  id: string; // deterministic: `${eventId}_${userId}`
+  eventId: string;
+  userId: string;
+  eventTitle: string;
+  scheduledAt: string;
+  createdAt: string;
+}
+
+export interface LiveEventClick {
+  id: string;
+  eventId: string;
+  clickType: 'WEBSITE' | 'WHATSAPP';
+  productId: string;
+  userId: string;
+  createdAt: string;
+}
+
+export interface LiveEventReport {
+  id: string;
+  eventId: string;
+  eventTitle: string;
+  supplierId: string;
+  reporterId: string;
+  reporterName: string;
+  reason: string;
+  status: LiveEventReportStatus;
+  adminNote?: string | null;
+  resolvedByUid?: string | null;
+  resolvedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// =========================================================================
+// PHASE 11: SUBSCRIPTION PLANS, FEATURED LISTINGS & SPONSOR BANNERS
+// =========================================================================
+
+export type PlanTier = 'FREE' | 'PREMIUM';
+export type PlanBillingCycle = 'MONTHLY' | 'YEARLY';
+export type SubscriptionStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'EXPIRED';
+export type FeaturedPlacement = 'HOME_PAGE' | 'CATEGORY_TOP';
+export type BannerPlacement = 'HOME_PAGE' | 'CATEGORY_TOP' | 'BASMATI_TOP' | 'DIRECTORY_TOP';
+export type FeaturedRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface PlanDefinition {
+  nameEn: string;
+  nameOm: string;
+  nameAm: string;
+  monthlyPriceETB: number | null; // null until Admin defines price (never hardcoded)
+  yearlyPriceETB: number | null; // null until Admin defines price (never hardcoded)
+  featuresEn: string[];
+  featuresOm: string[];
+  featuresAm: string[];
+  priorityInSearch: boolean;
+  salesAnalytics: boolean;
+}
+
+export interface FeaturedPricingRule {
+  placement: FeaturedPlacement;
+  durationDays: number;
+  priceETB: number | null; // null until Admin configures price
+}
+
+export interface MonetizationSettings {
+  id: 'monetization';
+  receivingNumber: string; // '0944 615 768'
+  receivingAccountName: string; // 'Ibsa Naaji'
+  freePlan: PlanDefinition;
+  premiumPlan: PlanDefinition;
+  featuredPricing: FeaturedPricingRule[];
+  updatedByUid?: string | null;
+  updatedByName?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface SubscriptionRecord {
+  id: string;
+  userId: string;
+  userName: string;
+  userRole: 'supplier' | 'b2b_customer';
+  plan: 'PREMIUM';
+  billingCycle: PlanBillingCycle;
+  expectedPriceETB: number;
+  amountPaidETB: number;
+  paymentMethod: CoinPaymentMethod; // 'TELEBIRR' | 'EBIRR'
+  receivingNumber: string;
+  transactionId: string;
+  paymentDateTime: string;
+  screenshotPath: string;
+  screenshotUrl?: string | null;
+  status: SubscriptionStatus;
+  startDate?: string | null; // YYYY-MM-DD
+  startAtMs?: number | null;
+  expiryDate?: string | null; // YYYY-MM-DD
+  expiryAtMs?: number | null;
+  rejectionReason?: string | null;
+  reviewedByUid?: string | null;
+  reviewedByName?: string | null;
+  reviewedAt?: string | null;
+  dateKey: string;
+  monthKey: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicPremiumBadge {
+  uid: string;
+  plan: PlanTier;
+  priorityInSearch: boolean;
+  expiryAtMs?: number | null;
+  updatedAt: string;
+}
+
+export interface FeaturedListingRequest {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  productId: string;
+  productCode?: string | null;
+  productName: string;
+  productCategory: ProductCategory;
+  placement: FeaturedPlacement;
+  durationDays: number;
+  expectedPriceETB: number;
+  amountPaidETB: number;
+  paymentMethod: CoinPaymentMethod;
+  receivingNumber: string;
+  transactionId: string;
+  paymentDateTime: string;
+  screenshotPath: string;
+  screenshotUrl?: string | null;
+  status: FeaturedRequestStatus;
+  rejectionReason?: string | null;
+  featuredSlotId?: string | null;
+  reviewedByUid?: string | null;
+  reviewedByName?: string | null;
+  reviewedAt?: string | null;
+  dateKey: string;
+  monthKey: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FeaturedListingSlot {
+  id: string;
+  requestId: string;
+  supplierId: string;
+  supplierName: string;
+  productId: string;
+  productCode?: string | null;
+  productName: string;
+  productCategory: ProductCategory;
+  placement: FeaturedPlacement;
+  durationDays: number;
+  startDate: string;
+  startAtMs: number;
+  endDate: string;
+  endAtMs: number;
+  approvalStatus: 'APPROVED';
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SponsorBanner {
+  id: string;
+  sponsorName: string;
+  imageUrl: string;
+  storagePath?: string | null;
+  linkUrl?: string | null;
+  placement: BannerPlacement;
+  labelText: 'Beeksisa';
+  startDate: string;
+  startAtMs: number;
+  endDate: string;
+  endAtMs: number;
+  isActive: boolean;
+  createdByUid: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BannerRevenueRecord {
+  id: string;
+  bannerId: string;
+  sponsorName: string;
+  placement: BannerPlacement;
+  feeETB: number;
+  startDate: string;
+  endDate: string;
+  dateKey: string;
+  monthKey: string;
+  recordedByUid: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 
 

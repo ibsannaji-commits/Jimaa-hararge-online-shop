@@ -60,3 +60,36 @@
 - [ ] Seller Profile view shows display name, town, grades supplied, `"Mirkanaa'e"` badge, average rating, completed orders count — with ZERO phone, email, or TIN/ID fields.
 - [ ] Non-admin write to `/daily_price_board` or `/approved_price_history` returns `PERMISSION_DENIED`.
 - [ ] Pre-confirmed order denies supplier access to `/orders/{orderId}/private/contact`; post-confirmation (`confirmed`+) permits read.
+
+## 7. Phase 10 Live Events (Scheduled Live Shows) Invariants
+1. **Verified Supplier + Admin Creation Gate**: Only `VERIFIED` approved non-suspended suppliers (`isApprovedSupplier() && isActiveAccount() && isNotSuspended()`) and `SUPER_ADMIN` (`isAdmin()`) can create `/live_events`. Supplier-created events MUST start with `approvalStatus == 'PENDING'` and `isHidden == false`.
+2. **Public Visibility Gate**: Public visitors and logged-in buyers can read/list ONLY `/live_events` where `approvalStatus == 'APPROVED'` and `isHidden == false`. Pending, rejected, or hidden events remain strictly isolated to the owning supplier and `SUPER_ADMIN`.
+3. **Strict Ownership & Non-Tampering**: Suppliers can update ONLY their own events (`supplierId == request.auth.uid`) and only content/schedule fields (`title`, `description`, `scheduledAt`, `scheduledAtMs`, `liveState`, `platform`, `sourceUrl`, `embedUrl`, `thumbnailUrl`, `updatedAt`) — never `approvalStatus`, `isHidden`, `adminNote`, or `supplierId`. Only `SUPER_ADMIN` approves/rejects, hides/unhides, or deletes others' events.
+4. **No Autoplay With Sound & HTTPS Allowlist**: Stream links strictly validate `https://` URLs on YouTube, TikTok, or Facebook Live only; embeds disable autoplay with audio (`autoplay=0&mute=1` / click-to-load iframe).
+5. **No Invented Prices & Order Tracking Integrity**: Live event product pricing reads strictly from `/products` (`approvedRetailPrice` / `approvedWholesalePrice`), showing `"Gatii gaafadhu"` when `null`. Reminders (`/live_event_reminders/{eventId}_{uid}`) and order clicks (`/live_event_clicks`) belong to `request.auth.uid`, are immutable against tampering, and `/live_event_reports` stay private to reporter and `SUPER_ADMIN`.
+
+### Phase 10 Security & Feature Test Checklist
+- [ ] Unverified or non-supplier user attempting `create(/live_events/{id})` returns `PERMISSION_DENIED`.
+- [ ] Supplier attempting `create(/live_events/{id})` with `approvalStatus: 'APPROVED'` returns `PERMISSION_DENIED`.
+- [ ] Public/buyer attempting `get` or `list` on `PENDING` or `isHidden == true` live event returns `PERMISSION_DENIED`.
+- [ ] Supplier A attempting to update or delete Supplier B's live event returns `PERMISSION_DENIED`.
+- [ ] Public Live Event page shows `"Gatii gaafadhu"` when featured product has `approvedRetailPrice == null` and renders stream embed without autoplay audio.
+- [ ] Logged-in user `"Remind me"` toggle persists `/live_event_reminders/{eventId}_{uid}` and displays in Admin per-event analytics alongside order clicks and orders created (`liveEventId`).
+- [ ] Report modal submits `/live_event_reports` (`OPEN`) visible only to reporter and `SUPER_ADMIN`.
+
+## 8. Phase 11 Subscription Plans, Featured Listings & Sponsor Banners Invariants
+1. **Zero Hardcoded Prices & Free Core Preserved**: All `PREMIUM` monthly/yearly plan prices and `Featured Listing` placement/duration prices live exclusively in `/settings/monetization`, editable ONLY by `SUPER_ADMIN`. Unconfigured prices remain `null` until Admin sets them. `FREE` tier always preserves 100% of existing core marketplace features.
+2. **Subscription Ownership & Payment Privacy**: `/subscriptions/{subId}` (including Telebirr/EBIRR transaction IDs and `/monetization_proofs/{uid}/...` screenshots) are readable strictly by the owning user (`userId == request.auth.uid`) and `SUPER_ADMIN`. Transaction ID reuse is blocked across accounts and requests by `/monetization_used_tx_ids/{txId}`. Only `SUPER_ADMIN` can activate a `PREMIUM` subscription or set `startDate`/`expiryDate`; expired subscriptions downgrade automatically to `FREE` without deleting any records.
+3. **Non-PII Public Search Priority Badge**: Public directory priority sorting reads non-PII `/premium_badges/{uid}` (`plan: 'FREE' | 'PREMIUM'`, `expiryAtMs`), writable ONLY by `SUPER_ADMIN` (with expiry-gated downgrade to `'FREE'`). Zero payment details or PII exist in `/premium_badges`.
+4. **Featured Listings ("Filatamaa") Privacy Separation**: Supplier payment proofs stay isolated inside private `/featured_requests/{reqId}` (readable only by owning `VERIFIED` supplier & `SUPER_ADMIN`). Only `SUPER_ADMIN` approves a request to publish a clean public `/featured_listings/{slotId}` slot (`approvalStatus == 'APPROVED'`, `startAtMs`, `endAtMs`). Active slots expire automatically when `now > endAtMs` and rotate fairly among paying suppliers.
+5. **Admin-Only Sponsor Banners ("Beeksisa")**: Only `SUPER_ADMIN` can create, edit, upload (`/sponsor_banners/...`), toggle, or delete `/sponsor_banners` or `/banner_revenues`. Self-serve advertising is strictly disabled at Firestore and Storage rules; external links validate `https://` only; zero health or export claims appear anywhere.
+
+### Phase 11 Security & Feature Test Checklist
+- [ ] Non-admin attempting to write `/settings/monetization`, `/sponsor_banners`, or `/banner_revenues` returns `PERMISSION_DENIED`.
+- [ ] Customer A or Visitor attempting `get` or `list` on Customer B's `/subscriptions`, `/featured_requests`, or `/storage/monetization_proofs/...` returns `PERMISSION_DENIED`.
+- [ ] User attempting to create `/subscriptions/{id}` with `status: 'ACTIVE'` or `plan: 'FREE'` (self-upgrade) or a reused `transactionId` returns `PERMISSION_DENIED`.
+- [ ] Unverified or non-supplier user attempting `create(/featured_requests/{id})` returns `PERMISSION_DENIED`.
+- [ ] Public `/featured_listings` and `/premium_badges` contain ZERO transaction IDs, screenshots, or user PII.
+- [ ] Expired `PREMIUM` subscription displays 7-day expiry notice beforehand and auto-downgrades to `FREE` upon expiry with all existing user data intact.
+- [ ] Admin Financial Reports & CSV export reflect active subscribers, new/expired this month, MRR, featured income, banner income, and expiring soon (<= 7 days).
+
