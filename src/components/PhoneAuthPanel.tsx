@@ -3,6 +3,7 @@ import { ConfirmationResult } from 'firebase/auth';
 import { LanguageCode } from '../types';
 import { translations } from '../utils/translations';
 import { useAuth } from '../contexts/AuthContext';
+import { validateEthiopianPhoneInput } from '../utils/rateLimiter';
 import {
   AlertCircle,
   CheckCircle2,
@@ -44,9 +45,14 @@ export const PhoneAuthPanel: React.FC<PhoneAuthPanelProps> = ({
     setErrorMsg('');
     setInfoMsg('');
     setSmsFailed(false);
+    const phoneCheck = validateEthiopianPhoneInput(phoneInput, lang);
+    if (!phoneCheck.valid) {
+      setErrorMsg(phoneCheck.error || 'Enter a valid phone number.');
+      return;
+    }
     setBusy(true);
     try {
-      const res = await sendPhoneOtp(phoneInput, recaptchaContainerId);
+      const res = await sendPhoneOtp(phoneCheck.normalized, recaptchaContainerId, lang);
       setConfirmation(res);
       setInfoMsg(
         lang === 'om'
@@ -76,7 +82,7 @@ export const PhoneAuthPanel: React.FC<PhoneAuthPanelProps> = ({
     setErrorMsg('');
     setBusy(true);
     try {
-      await confirmPhoneOtp(confirmation, otpInput);
+      await confirmPhoneOtp(confirmation, otpInput, lang);
       onSuccess?.();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Invalid verification code.');
@@ -89,7 +95,7 @@ export const PhoneAuthPanel: React.FC<PhoneAuthPanelProps> = ({
     setErrorMsg('');
     setBusy(true);
     try {
-      await signInWithGoogle();
+      await signInWithGoogle(lang);
       onSuccess?.();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Google sign-in failed.');

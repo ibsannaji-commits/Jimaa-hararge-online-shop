@@ -23,6 +23,8 @@
         "agentId": { "type": "string", "maxLength": 128 },
         "referralCode": { "type": "string", "maxLength": 32 },
         "referredByCode": { "type": "string", "maxLength": 32 },
+        "legalTermsAcceptedAt": { "type": "string", "maxLength": 64 },
+        "privacyAcceptedAt": { "type": "string", "maxLength": 64 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -935,6 +937,28 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "eventId", "eventTitle", "supplierId", "reporterId", "reporterName", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable Super Admin audit log recording every approval, verification, order/escrow status transition, commission/coin/monetization rate change, moderation action, and full data export.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["USER_APPROVAL", "VERIFICATION", "PRICE_APPROVAL", "ORDER_STATUS", "PAYMENT_ESCROW", "COMMISSION_RATE", "COIN_WALLET", "MODERATION", "MONETIZATION", "DATA_EXPORT", "SETTINGS"] },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetCollection": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targetLabel": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "adminUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminEmail": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "adminName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "beforeSummary": { "type": "string", "maxLength": 300 },
+        "afterSummary": { "type": "string", "maxLength": 300 },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "category", "action", "targetCollection", "targetId", "targetLabel", "summary", "adminUid", "adminEmail", "adminName", "dateKey", "createdAt"]
     }
   },
   "firestore": {
@@ -1141,6 +1165,10 @@
     "/banner_revenues/{bannerId}": {
       "schema": { "type": "object" },
       "description": "Super Admin-only sponsor banner income ledger for financial reports and CSV export."
+    },
+    "/admin_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Append-only immutable Super Admin audit trail readable and creatable strictly by SUPER_ADMIN."
     }
   }
 }

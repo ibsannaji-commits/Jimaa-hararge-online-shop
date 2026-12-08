@@ -11,7 +11,8 @@ import {
   where,
 } from 'firebase/firestore';
 import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { db, handleFirestoreError, OperationType, storage } from '../lib/firebase';
+import { auth, db, handleFirestoreError, OperationType, storage, SUPER_ADMIN_EMAIL } from '../lib/firebase';
+import { logAdminAuditAction } from './auditExportService';
 import {
   BasmatiMediaApprovalStatus,
   BasmatiMediaItem,
@@ -375,6 +376,18 @@ export async function adminReviewBasmatiMedia(params: {
       reviewedAt: new Date().toISOString(),
       updatedAt: serverTimestamp(),
     });
+    if (auth.currentUser?.email === SUPER_ADMIN_EMAIL) {
+      await logAdminAuditAction({
+        category: 'MODERATION',
+        action: params.decision === 'APPROVED' ? 'APPROVE_BASMATI_MEDIA' : 'REJECT_BASMATI_MEDIA',
+        targetCollection: 'basmati_media',
+        targetId: params.mediaId,
+        targetLabel: params.mediaId,
+        summary: `Basmati media ${params.decision}${params.adminNote ? `: ${params.adminNote}` : ''}`,
+        adminUid: params.adminUid,
+        adminEmail: auth.currentUser.email,
+      });
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }

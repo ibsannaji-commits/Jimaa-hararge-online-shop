@@ -114,7 +114,9 @@ service cloud.firestore {
           'accountStatus', 'verificationStatus', 'verificationReason', 'verificationUpdatedAt',
           'businessType', 'latestProofId', 'paymentRejectionReason',
           'isSuspended', 'suspendedReason', 'suspendedAt',
-          'agentId', 'referralCode', 'referredByCode', 'createdAt', 'updatedAt'
+          'agentId', 'referralCode', 'referredByCode',
+          'legalTermsAcceptedAt', 'privacyAcceptedAt',
+          'createdAt', 'updatedAt'
         ])
         && isValidId(data.uid)
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
@@ -134,6 +136,8 @@ service cloud.firestore {
         && (!('agentId' in data) || data.agentId == null || isValidId(data.agentId))
         && (!('referralCode' in data) || (data.referralCode is string && data.referralCode.size() <= 32))
         && (!('referredByCode' in data) || (data.referredByCode is string && data.referredByCode.size() <= 32))
+        && (!('legalTermsAcceptedAt' in data) || data.legalTermsAcceptedAt == null || (data.legalTermsAcceptedAt is string && data.legalTermsAcceptedAt.size() <= 64))
+        && (!('privacyAcceptedAt' in data) || data.privacyAcceptedAt == null || (data.privacyAcceptedAt is string && data.privacyAcceptedAt.size() <= 64))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -756,6 +760,37 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidAdminAuditLog(data) {
+      return data.keys().hasAll([
+          'id', 'category', 'action', 'targetCollection', 'targetId',
+          'targetLabel', 'summary', 'adminUid', 'adminEmail', 'adminName',
+          'dateKey', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'category', 'action', 'targetCollection', 'targetId',
+          'targetLabel', 'summary', 'adminUid', 'adminEmail', 'adminName',
+          'beforeSummary', 'afterSummary', 'dateKey', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.category in [
+          'USER_APPROVAL', 'VERIFICATION', 'PRICE_APPROVAL', 'ORDER_STATUS',
+          'PAYMENT_ESCROW', 'COMMISSION_RATE', 'COIN_WALLET', 'MODERATION',
+          'MONETIZATION', 'DATA_EXPORT', 'SETTINGS'
+        ]
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 80
+        && data.targetCollection is string && data.targetCollection.size() >= 1 && data.targetCollection.size() <= 80
+        && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+        && data.targetLabel is string && data.targetLabel.size() >= 1 && data.targetLabel.size() <= 120
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500
+        && isValidId(data.adminUid)
+        && data.adminEmail is string && data.adminEmail.size() >= 1 && data.adminEmail.size() <= 160
+        && data.adminName is string && data.adminName.size() >= 1 && data.adminName.size() <= 120
+        && (!('beforeSummary' in data) || data.beforeSummary == null || (data.beforeSummary is string && data.beforeSummary.size() <= 300))
+        && (!('afterSummary' in data) || data.afterSummary == null || (data.afterSummary is string && data.afterSummary.size() <= 300))
+        && data.dateKey is string && data.dateKey.size() == 10
+        && data.createdAt is timestamp;
+    }
+
     // -----------------------------------------------------------------------
     // 4. COLLECTION MATCH RULES
     // -----------------------------------------------------------------------
@@ -791,7 +826,8 @@ service cloud.firestore {
 
     // Unique Telebirr Transaction ID registry (blocks duplicate TxIDs across accounts)
     match /used_tx_ids/{txId} {
-      allow get: if isValidId(txId) && isVerifiedUser();
+      allow get: if isValidId(txId) && isVerifiedUser()
+        && (resource == null || existing().ownerUid == request.auth.uid || isAdmin());
       allow list: if false;
       allow create: if isValidId(txId) && isVerifiedUser()
         && isValidUsedTxId(incoming())
@@ -826,7 +862,8 @@ service cloud.firestore {
         && incoming().id == existing().id
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && !(existing().status == 'APPROVED' && incoming().status == 'APPROVED');
       allow delete: if isValidId(proofId) && isAdmin();
     }
 
@@ -881,7 +918,10 @@ service cloud.firestore {
             (
               (
                 (!('accountStatus' in existing()) || existing().accountStatus == 'ACTIVE') &&
-                incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'businessType', 'referralCode', 'referredByCode', 'updatedAt'])
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'displayName', 'businessType', 'referralCode', 'referredByCode',
+                  'legalTermsAcceptedAt', 'privacyAcceptedAt', 'updatedAt'
+                ])
               ) ||
               (
                 existing().accountStatus == 'PAYMENT_REJECTED' &&
@@ -1419,7 +1459,8 @@ service cloud.firestore {
 
     // P2P Unique Buyer Payment TxID Index
     match /p2p_used_tx_ids/{txId} {
-      allow get: if isValidId(txId) && isVerifiedUser();
+      allow get: if isValidId(txId) && isVerifiedUser()
+        && (resource == null || existing().ownerUid == request.auth.uid || isAdmin());
       allow list: if false;
       allow create: if isValidId(txId) && isVerifiedUser()
         && isValidUsedTxId(incoming())
@@ -2212,7 +2253,8 @@ service cloud.firestore {
 
     // Coin Purchase Unique TxID Lock (blocks TxID reuse across coin purchases)
     match /coin_used_tx_ids/{txId} {
-      allow get: if isValidId(txId) && isVerifiedUser();
+      allow get: if isValidId(txId) && isVerifiedUser()
+        && (resource == null || existing().ownerUid == request.auth.uid || isAdmin());
       allow list: if false;
       allow create: if isValidId(txId) && isVerifiedUser() && isActiveAccount() && isNotSuspended()
         && isValidUsedTxId(incoming())
@@ -2244,7 +2286,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          isAdmin() ||
+          (isAdmin() && !(existing().status == 'APPROVED' && incoming().status == 'APPROVED')) ||
           (
             isActiveAccount() &&
             isNotSuspended() &&
@@ -2331,6 +2373,20 @@ service cloud.firestore {
             isActiveAccount() &&
             (existing().buyerId == request.auth.uid || existing().sellerId == request.auth.uid) &&
             (existing().isReported == false || incoming().isReported == true) &&
+            (
+              incoming().hasConfirmedOrder == existing().hasConfirmedOrder ||
+              (
+                incoming().hasConfirmedOrder == true &&
+                incoming().linkedOrderId is string &&
+                isValidId(incoming().linkedOrderId) &&
+                exists(/databases/$(database)/documents/p2p_orders/$(incoming().linkedOrderId)) &&
+                get(/databases/$(database)/documents/p2p_orders/$(incoming().linkedOrderId)).data.buyerId == existing().buyerId &&
+                get(/databases/$(database)/documents/p2p_orders/$(incoming().linkedOrderId)).data.sellerId == existing().sellerId &&
+                get(/databases/$(database)/documents/p2p_orders/$(incoming().linkedOrderId)).data.status in [
+                  'CONFIRMED_ESCROW_HELD', 'DELIVERED_BY_SELLER', 'COMPLETED_BY_BUYER', 'PAYOUT_COMPLETED'
+                ]
+              )
+            ) &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'lastMessageText', 'lastSenderId', 'lastSenderAt',
               'lastSentMsByBuyer', 'lastSentMsBySeller',
@@ -2698,7 +2754,8 @@ service cloud.firestore {
 
     // Phase 11: Unique Telebirr/EBIRR Transaction ID registry for Plans & Featured Listings
     match /monetization_used_tx_ids/{txId} {
-      allow get: if isValidId(txId) && isVerifiedUser();
+      allow get: if isValidId(txId) && isVerifiedUser()
+        && (resource == null || existing().ownerUid == request.auth.uid || isAdmin());
       allow list: if false;
       allow create: if isValidId(txId) && isVerifiedUser()
         && isValidUsedTxId(incoming())
@@ -2738,7 +2795,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          isAdmin() ||
+          (isAdmin() && !(existing().status == 'ACTIVE' && incoming().status == 'ACTIVE')) ||
           (
             existing().userId == request.auth.uid &&
             existing().status == 'ACTIVE' &&
@@ -2795,7 +2852,14 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && getAfter(/databases/$(database)/documents/monetization_used_tx_ids/$(incoming().transactionId)).data.ownerUid == request.auth.uid;
-      allow update, delete: if isValidId(reqId) && isAdmin();
+      allow update: if isValidId(reqId) && isAdmin()
+        && isValidFeaturedRequest(incoming())
+        && incoming().id == existing().id
+        && incoming().supplierId == existing().supplierId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !(existing().status == 'APPROVED' && incoming().status == 'APPROVED');
+      allow delete: if isValidId(reqId) && isAdmin();
     }
 
     // Phase 11: Public Approved Featured Listings ("Filatamaa", zero payment details)
@@ -2858,6 +2922,17 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;
       allow delete: if isValidId(bannerId) && isAdmin();
+    }
+
+    // Final Phase: Immutable Super Admin Audit Logs (append-only; Super Admin read/create only)
+    match /admin_audit_logs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin()
+        && isValidAdminAuditLog(incoming())
+        && incoming().id == logId
+        && incoming().adminUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
     }
   }
 }

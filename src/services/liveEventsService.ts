@@ -11,7 +11,8 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { auth, db, handleFirestoreError, OperationType, SUPER_ADMIN_EMAIL } from '../lib/firebase';
+import { logAdminAuditAction } from './auditExportService';
 import {
   LiveEvent,
   LiveEventApprovalStatus,
@@ -319,6 +320,18 @@ export async function adminReviewLiveEvent(params: {
       reviewedAt: new Date().toISOString(),
       updatedAt: serverTimestamp(),
     });
+    if (auth.currentUser?.email === SUPER_ADMIN_EMAIL) {
+      await logAdminAuditAction({
+        category: 'MODERATION',
+        action: params.decision === 'APPROVED' ? 'APPROVE_LIVE_EVENT' : 'REJECT_LIVE_EVENT',
+        targetCollection: 'live_events',
+        targetId: params.eventId,
+        targetLabel: params.eventId,
+        summary: `Live event ${params.decision}${params.adminNote ? `: ${params.adminNote}` : ''}`,
+        adminUid: params.adminUid,
+        adminEmail: auth.currentUser.email,
+      });
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }

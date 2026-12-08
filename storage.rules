@@ -61,7 +61,8 @@ service firebase.storage {
     // P2P listing product photos uploaded by verified seller (images only, max 5 MB).
     // Readable by authenticated/marketplace visitors for approved listings; writable only by owning seller.
     match /p2p_listings/{sellerUid}/{fileName} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if false;
       allow create, update: if isVerifiedUser()
         && request.auth.uid == sellerUid
         && request.resource != null
@@ -95,7 +96,8 @@ service firebase.storage {
     // Phase 8 Basmati Media Gallery files (photos <= 10 MB jpg/png/webp; videos <= 50 MB mp4).
     // Firestore /basmati_media gates visibility of PENDING/REJECTED/hidden items; Storage serves approved URLs.
     match /basmati_media/{uploaderUid}/{fileName} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if false;
       allow create, update: if isVerifiedUser()
         && request.auth.uid == uploaderUid
         && request.resource != null
@@ -115,7 +117,8 @@ service firebase.storage {
 
     // Compressed thumbnails / video poster frames generated client-side for slow 3G gallery loading (max 2 MB).
     match /basmati_media_thumbs/{uploaderUid}/{fileName} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if false;
       allow create, update: if isVerifiedUser()
         && request.auth.uid == uploaderUid
         && request.resource != null
@@ -140,7 +143,8 @@ service firebase.storage {
     // Phase 11 Admin-managed Sponsor Banner images ("Beeksisa").
     // Public read; strictly writable/deletable by SUPER_ADMIN ONLY.
     match /sponsor_banners/{fileName} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if false;
       allow create, update, delete: if isSuperAdmin()
         && (request.resource == null || (
           request.resource.size <= 5 * 1024 * 1024 &&

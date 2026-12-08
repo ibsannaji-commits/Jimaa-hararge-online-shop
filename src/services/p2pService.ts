@@ -7,6 +7,7 @@ import {
   updateDoc,
   deleteDoc,
   writeBatch,
+  runTransaction,
   query,
   where,
   limit,
@@ -15,11 +16,14 @@ import {
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, getBlob } from 'firebase/storage';
 import {
+  auth,
   db,
   storage,
   OperationType,
   handleFirestoreError,
+  SUPER_ADMIN_EMAIL,
 } from '../lib/firebase';
+import { logAdminAuditAction } from './auditExportService';
 import {
   P2PCommissionHistoryEntry,
   P2PEscrowRecord,
@@ -121,6 +125,19 @@ export async function adminSaveP2PCommissionRate(params: {
       changedAt: serverTimestamp(),
     });
     await batch.commit();
+    if (auth.currentUser?.email === SUPER_ADMIN_EMAIL) {
+      await logAdminAuditAction({
+        category: 'COMMISSION_RATE',
+        action: 'UPDATE_P2P_COMMISSION_RATE',
+        targetCollection: 'settings',
+        targetId: 'p2p',
+        targetLabel: 'P2P Commission',
+        summary: `P2P rate changed ${params.previousRatePercent ?? 'unset'}% -> ${cleanRate ?? 'unset'}%`,
+        adminUid: params.adminUid,
+        adminEmail: auth.currentUser.email,
+        adminName: params.adminName,
+      });
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
@@ -371,6 +388,19 @@ export async function adminReviewP2PListing(params: {
       reviewedAt: new Date().toISOString(),
       updatedAt: serverTimestamp(),
     });
+    if (auth.currentUser?.email === SUPER_ADMIN_EMAIL) {
+      await logAdminAuditAction({
+        category: 'MODERATION',
+        action: params.decision === 'APPROVED' ? 'APPROVE_P2P_LISTING' : 'REJECT_P2P_LISTING',
+        targetCollection: 'p2p_listings',
+        targetId: params.listing.id,
+        targetLabel: params.listing.title,
+        summary: `${params.decision} P2P price (${finalPrice ?? 'rejected'} ETB) for ${params.listing.sellerName}`,
+        adminUid: params.adminUid,
+        adminEmail: auth.currentUser.email,
+        adminName: params.adminName,
+      });
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -479,11 +509,22 @@ export async function createP2PPlatformOrderAndEscrow(params: {
     throw new Error('Please enter a valid payment Transaction ID (4-64 alphanumeric characters).');
   }
 
-  const existingTx = await getDoc(doc(db, 'p2p_used_tx_ids', txId));
-  if (existingTx.exists()) {
-    throw new Error(
-      `Transaction ID "${txId}" has already been submitted for another order. Please use a unique payment receipt.`
-    );
+  try {
+    const existingTx = await getDoc(doc(db, 'p2p_used_tx_ids', txId));
+    if (existingTx.exists()) {
+      throw new Error(
+        `Transaction ID "${txId}" has already been submitted for another order. Please use a unique payment receipt.`
+      );
+    }
+  } catch (err) {
+    const code = (err as { code?: string })?.code || '';
+    const msg = err instanceof Error ? err.message : String(err);
+    if (code === 'permission-denied' || msg.toLowerCase().includes('missing or insufficient permissions')) {
+      throw new Error(
+        `Transaction ID "${txId}" has already been submitted by another account. Please use a unique payment receipt.`
+      );
+    }
+    throw err;
   }
 
   validateProofImageFile(params.screenshotFile);
@@ -748,60 +789,89 @@ export async function adminMarkEscrowPaymentReceived(params: {
       // Optional
     }
 
-    const batch = writeBatch(db);
+    const orderRef = doc(db, 'p2p_orders', params.order.id);
+    const escrowRef = doc(db, 'p2p_escrow', params.escrow.id);
+    const contactRef = doc(db, 'p2p_orders', params.order.id, 'private', 'contact');
+    const listingRef = doc(db, 'p2p_listings', params.order.listingId);
 
-    batch.update(doc(db, 'p2p_orders', params.order.id), {
-      status: 'CONFIRMED_ESCROW_HELD',
-      statusHistory: [
-        ...(params.order.statusHistory || []),
-        {
-          status: 'CONFIRMED_ESCROW_HELD',
-          changedAt: nowIso,
-          changedByUid: params.adminUid,
-          changedByName: params.adminName.slice(0, 120) || 'Super Admin',
-          note: params.note?.trim().slice(0, 200) || 'Escrow funds received & confirmed by Admin',
-        },
-      ].slice(-30),
-      updatedAt: serverTimestamp(),
-    });
+    await runTransaction(db, async (tx) => {
+      const [escrowSnap, orderSnap, listingSnap] = await Promise.all([
+        tx.get(escrowRef),
+        tx.get(orderRef),
+        tx.get(listingRef),
+      ]);
+      if (!escrowSnap.exists() || !orderSnap.exists()) {
+        throw new Error('P2P order or escrow record not found.');
+      }
+      if (escrowSnap.data().escrowStatus !== 'BUYER_PAID') {
+        throw new Error('Escrow payment has already been verified or processed.');
+      }
 
-    batch.update(doc(db, 'p2p_escrow', params.escrow.id), {
-      escrowStatus: 'ADMIN_RECEIVED',
-      adminReceivedAt: nowIso,
-      adminReceivedByUid: params.adminUid,
-      history: [
-        ...(params.escrow.history || []),
-        {
-          escrowStatus: 'ADMIN_RECEIVED',
-          changedAt: nowIso,
-          changedByUid: params.adminUid,
-          changedByName: params.adminName.slice(0, 120) || 'Super Admin',
-          note: params.note?.trim().slice(0, 200) || 'Payment verified & held in escrow',
-        },
-      ].slice(-30),
-      updatedAt: serverTimestamp(),
-    });
-
-    if (sellerPhone) {
-      batch.update(doc(db, 'p2p_orders', params.order.id, 'private', 'contact'), {
-        sellerPhone: String(sellerPhone).slice(0, 32),
+      tx.update(orderRef, {
+        status: 'CONFIRMED_ESCROW_HELD',
+        statusHistory: [
+          ...(params.order.statusHistory || []),
+          {
+            status: 'CONFIRMED_ESCROW_HELD',
+            changedAt: nowIso,
+            changedByUid: params.adminUid,
+            changedByName: params.adminName.slice(0, 120) || 'Super Admin',
+            note: params.note?.trim().slice(0, 200) || 'Escrow funds received & confirmed by Admin',
+          },
+        ].slice(-30),
         updatedAt: serverTimestamp(),
       });
-    }
 
-    // Decrement listing quantity safely if listing still exists
-    const listingSnap = await getDoc(doc(db, 'p2p_listings', params.order.listingId));
-    if (listingSnap.exists()) {
-      const currentQty = Number(listingSnap.data().quantity ?? 0);
-      const nextQty = Math.max(0, Number((currentQty - params.order.quantity).toFixed(2)));
-      batch.update(doc(db, 'p2p_listings', params.order.listingId), {
-        quantity: nextQty,
+      tx.update(escrowRef, {
+        escrowStatus: 'ADMIN_RECEIVED',
+        adminReceivedAt: nowIso,
+        adminReceivedByUid: params.adminUid,
+        history: [
+          ...(params.escrow.history || []),
+          {
+            escrowStatus: 'ADMIN_RECEIVED',
+            changedAt: nowIso,
+            changedByUid: params.adminUid,
+            changedByName: params.adminName.slice(0, 120) || 'Super Admin',
+            note: params.note?.trim().slice(0, 200) || 'Payment verified & held in escrow',
+          },
+        ].slice(-30),
         updatedAt: serverTimestamp(),
       });
-    }
 
-    await batch.commit();
+      if (sellerPhone) {
+        tx.update(contactRef, {
+          sellerPhone: String(sellerPhone).slice(0, 32),
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      if (listingSnap.exists()) {
+        const currentQty = Number(listingSnap.data().quantity ?? 0);
+        const nextQty = Math.max(0, Number((currentQty - params.order.quantity).toFixed(2)));
+        tx.update(listingRef, {
+          quantity: nextQty,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    });
+    if (auth.currentUser?.email === SUPER_ADMIN_EMAIL) {
+      await logAdminAuditAction({
+        category: 'PAYMENT_ESCROW',
+        action: 'CONFIRM_P2P_ESCROW',
+        targetCollection: 'p2p_escrow',
+        targetId: params.escrow.id,
+        targetLabel: params.order.orderCode,
+        summary: `Confirmed buyer escrow ${params.escrow.grossAmount} ETB received (Tx: ${params.escrow.buyerTxId})`,
+        adminUid: params.adminUid,
+        adminEmail: auth.currentUser.email,
+        adminName: params.adminName,
+      });
+    }
   } catch (error) {
+    if (error instanceof Error && error.message.includes('already been verified')) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
@@ -914,47 +984,77 @@ export async function adminReleaseP2PPayout(params: {
   const nowIso = new Date().toISOString();
 
   try {
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'p2p_escrow', params.escrow.id), {
-      escrowStatus: 'PAYOUT_COMPLETED',
-      commissionRatePercent: rateUsed,
-      commissionRateWasSet: rateWasSet,
-      commissionAmount,
-      netPayoutAmount,
-      payoutMethod: params.payoutMethod.trim().slice(0, 40) || 'telebirr',
-      payoutRef: params.payoutRef.trim().slice(0, 80) || null,
-      payoutDate: nowIso.slice(0, 10),
-      payoutNote: params.payoutNote?.trim().slice(0, 300) || null,
-      payoutByUid: params.adminUid,
-      history: [
-        ...(params.escrow.history || []),
-        {
-          escrowStatus: 'PAYOUT_COMPLETED',
-          changedAt: nowIso,
-          changedByUid: params.adminUid,
-          changedByName: params.adminName.slice(0, 120) || 'Super Admin',
-          note: `Released ${netPayoutAmount} ETB to seller (Commission ${rateUsed}% = ${commissionAmount} ETB)`,
-        },
-      ].slice(-30),
-      updatedAt: serverTimestamp(),
+    const escrowRef = doc(db, 'p2p_escrow', params.escrow.id);
+    const orderRef = doc(db, 'p2p_orders', params.order.id);
+
+    await runTransaction(db, async (tx) => {
+      const [escrowSnap, orderSnap] = await Promise.all([
+        tx.get(escrowRef),
+        tx.get(orderRef),
+      ]);
+      if (!escrowSnap.exists() || !orderSnap.exists()) {
+        throw new Error('P2P escrow or order document not found.');
+      }
+      if (escrowSnap.data().escrowStatus === 'PAYOUT_COMPLETED') {
+        throw new Error('Seller payout has already been released for this escrow order.');
+      }
+
+      tx.update(escrowRef, {
+        escrowStatus: 'PAYOUT_COMPLETED',
+        commissionRatePercent: rateUsed,
+        commissionRateWasSet: rateWasSet,
+        commissionAmount,
+        netPayoutAmount,
+        payoutMethod: params.payoutMethod.trim().slice(0, 40) || 'telebirr',
+        payoutRef: params.payoutRef.trim().slice(0, 80) || null,
+        payoutDate: nowIso.slice(0, 10),
+        payoutNote: params.payoutNote?.trim().slice(0, 300) || null,
+        payoutByUid: params.adminUid,
+        history: [
+          ...(params.escrow.history || []),
+          {
+            escrowStatus: 'PAYOUT_COMPLETED',
+            changedAt: nowIso,
+            changedByUid: params.adminUid,
+            changedByName: params.adminName.slice(0, 120) || 'Super Admin',
+            note: `Released ${netPayoutAmount} ETB to seller (Commission ${rateUsed}% = ${commissionAmount} ETB)`,
+          },
+        ].slice(-30),
+        updatedAt: serverTimestamp(),
+      });
+      tx.update(orderRef, {
+        status: 'PAYOUT_COMPLETED',
+        statusHistory: [
+          ...(params.order.statusHistory || []),
+          {
+            status: 'PAYOUT_COMPLETED',
+            changedAt: nowIso,
+            changedByUid: params.adminUid,
+            changedByName: params.adminName.slice(0, 120) || 'Super Admin',
+            note: `Escrow payout released (${netPayoutAmount} ETB net)`,
+          },
+        ].slice(-30),
+        updatedAt: serverTimestamp(),
+      });
     });
-    batch.update(doc(db, 'p2p_orders', params.order.id), {
-      status: 'PAYOUT_COMPLETED',
-      statusHistory: [
-        ...(params.order.statusHistory || []),
-        {
-          status: 'PAYOUT_COMPLETED',
-          changedAt: nowIso,
-          changedByUid: params.adminUid,
-          changedByName: params.adminName.slice(0, 120) || 'Super Admin',
-          note: `Escrow payout released (${netPayoutAmount} ETB net)`,
-        },
-      ].slice(-30),
-      updatedAt: serverTimestamp(),
-    });
-    await batch.commit();
+    if (auth.currentUser?.email === SUPER_ADMIN_EMAIL) {
+      await logAdminAuditAction({
+        category: 'PAYMENT_ESCROW',
+        action: 'RELEASE_P2P_PAYOUT',
+        targetCollection: 'p2p_escrow',
+        targetId: params.escrow.id,
+        targetLabel: params.order.orderCode,
+        summary: `Released ${netPayoutAmount} ETB payout to ${params.order.sellerName} (Commission ${rateUsed}% = ${commissionAmount} ETB)`,
+        adminUid: params.adminUid,
+        adminEmail: auth.currentUser.email,
+        adminName: params.adminName,
+      });
+    }
     return { rateUsed, commissionAmount, netPayoutAmount, rateWasSet };
   } catch (error) {
+    if (error instanceof Error && error.message.includes('already been released')) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
@@ -1182,6 +1282,18 @@ export async function adminSetPeerSellerSuspension(params: {
     });
 
     await batch.commit();
+    if (auth.currentUser?.email === SUPER_ADMIN_EMAIL) {
+      await logAdminAuditAction({
+        category: 'MODERATION',
+        action: params.suspend ? 'SUSPEND_PEER_SELLER' : 'UNSUSPEND_PEER_SELLER',
+        targetCollection: 'users',
+        targetId: params.sellerUid,
+        targetLabel: params.sellerUid,
+        summary: `${params.suspend ? 'Suspended' : 'Restored'} peer seller${params.reason ? `: ${params.reason}` : ''}`,
+        adminUid: auth.currentUser.uid,
+        adminEmail: auth.currentUser.email,
+      });
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }

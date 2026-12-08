@@ -20,6 +20,7 @@ import {
   openWhatsAppBusinessOrder,
 } from '../utils/orderHelpers';
 import { PhoneAuthPanel } from './PhoneAuthPanel';
+import { validateEthiopianPhoneInput, maskPhoneForLocalCache } from '../utils/rateLimiter';
 import {
   X,
   MessageCircle,
@@ -280,13 +281,19 @@ export const OrderInquiryModal: React.FC<OrderInquiryModalProps> = ({
       }
     }
 
+    const phoneCheck = validateEthiopianPhoneInput(phone, lang);
+    if (!phoneCheck.valid) {
+      setError(phoneCheck.error || 'Enter a valid Ethiopian phone number.');
+      return;
+    }
+
     setError('');
     setBusy(true);
     try {
-      // Preserve local inquiry log
+      // Store only masked phone in local browser cache; full contact lives in protected Firestore /orders/{id}/private/contact
       saveOrderInquiry({
         customerName: name.trim(),
-        customerPhone: phone.trim(),
+        customerPhone: maskPhoneForLocalCache(phoneCheck.normalized),
         subcity,
         specificAddress: specificAddress.trim(),
         notes: `${orderType.toUpperCase()} (${preferredTime})${referralCode ? ` [Ref: ${referralCode}]` : ''} — ${notes.trim()}`,

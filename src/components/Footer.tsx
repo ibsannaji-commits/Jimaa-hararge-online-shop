@@ -10,9 +10,15 @@ interface FooterProps {
   lang: LanguageCode;
   onNavigate: (tab: AppTab) => void;
   onOpenCoinTerms?: () => void;
+  onOpenLegal?: (docTab: 'terms' | 'privacy') => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ lang, onNavigate, onOpenCoinTerms }) => {
+export const Footer: React.FC<FooterProps> = ({
+  lang,
+  onNavigate,
+  onOpenCoinTerms,
+  onOpenLegal,
+}) => {
   const t = translations[lang];
 
   return (
@@ -141,6 +147,36 @@ export const Footer: React.FC<FooterProps> = ({ lang, onNavigate, onOpenCoinTerm
                     {t.coinTermsTitle}
                   </button>
                 </li>
+              )}
+              {onOpenLegal && (
+                <>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => onOpenLegal('terms')}
+                      className="hover:text-[#E8C962] transition-colors text-[#EDF5F0] underline"
+                    >
+                      {lang === 'om'
+                        ? 'Seera fi Haalduree (DRAFT)'
+                        : lang === 'am'
+                        ? 'የአገልግሎት ውል (DRAFT)'
+                        : 'Terms & Conditions (DRAFT)'}
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => onOpenLegal('privacy')}
+                      className="hover:text-[#E8C962] transition-colors text-[#EDF5F0] underline"
+                    >
+                      {lang === 'om'
+                        ? 'Imaammata Mateenyaa (DRAFT)'
+                        : lang === 'am'
+                        ? 'የግላዊነት ፖሊሲ (DRAFT)'
+                        : 'Privacy Policy (DRAFT)'}
+                    </button>
+                  </li>
+                </>
               )}
             </ul>
           </div>

@@ -7,6 +7,7 @@ import {
   updateDoc,
   deleteDoc,
   writeBatch,
+  runTransaction,
   query,
   where,
   limit,
@@ -184,6 +185,8 @@ export async function fetchUserProfile(uid: string): Promise<DirectoryUserRecord
       agentId: rawAcc.agentId ?? null,
       referralCode: rawAcc.referralCode,
       referredByCode: rawAcc.referredByCode,
+      legalTermsAcceptedAt: rawAcc.legalTermsAcceptedAt ?? null,
+      privacyAcceptedAt: rawAcc.privacyAcceptedAt ?? null,
       createdAt: tsToIso(rawAcc.createdAt),
       updatedAt: tsToIso(rawAcc.updatedAt),
     };
@@ -303,16 +306,27 @@ async function prepareUniqueTxIdRecord(
   if (!txId || txId.length < 4 || txId.length > 64) {
     throw new Error('Please enter a valid Telebirr transaction ID (4-64 alphanumeric characters).');
   }
-  const existingTx = await getDoc(doc(db, 'used_tx_ids', txId));
-  if (existingTx.exists()) {
-    if (existingTx.data().ownerUid !== uid) {
+  try {
+    const existingTx = await getDoc(doc(db, 'used_tx_ids', txId));
+    if (existingTx.exists()) {
+      if (existingTx.data().ownerUid !== uid) {
+        throw new Error(
+          `Transaction ID "${txId}" has already been used by another account. Each Telebirr receipt can only be used once.`
+        );
+      }
+      return { txId, alreadyOwnedBySameUser: true };
+    }
+    return { txId, alreadyOwnedBySameUser: false };
+  } catch (err) {
+    const code = (err as { code?: string })?.code || '';
+    const msg = err instanceof Error ? err.message : String(err);
+    if (code === 'permission-denied' || msg.toLowerCase().includes('missing or insufficient permissions')) {
       throw new Error(
         `Transaction ID "${txId}" has already been used by another account. Each Telebirr receipt can only be used once.`
       );
     }
-    return { txId, alreadyOwnedBySameUser: true };
+    throw err;
   }
-  return { txId, alreadyOwnedBySameUser: false };
 }
 
 export async function uploadRegistrationScreenshot(
@@ -360,6 +374,8 @@ export async function registerMarketplaceAccount(params: {
   payoutAccount?: string;
   agentId?: string | null;
   referredByCode?: string;
+  legalTermsAcceptedAt?: string;
+  privacyAcceptedAt?: string;
   transactionId?: string;
   paymentDateTime?: string;
   amountPaidETB?: number;
@@ -455,6 +471,8 @@ export async function registerMarketplaceAccount(params: {
     businessType: cleanBusinessType,
     latestProofId: proofId,
     paymentRejectionReason: null,
+    legalTermsAcceptedAt: params.legalTermsAcceptedAt || new Date().toISOString(),
+    privacyAcceptedAt: params.privacyAcceptedAt || new Date().toISOString(),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -713,41 +731,52 @@ export async function adminReviewRegistrationProof(params: {
   ];
 
   try {
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'registration_proofs', params.proof.id), {
-      status: params.decision,
-      rejectionReason: params.decision === 'REJECTED' ? cleanReason : null,
-      reviewedByUid: params.adminUid,
-      reviewedByName: params.adminName.trim().slice(0, 120) || 'Super Admin',
-      reviewedAt: nowIso,
-      decisionHistory: nextHistory.slice(-50),
-      updatedAt: serverTimestamp(),
-    });
+    const proofRef = doc(db, 'registration_proofs', params.proof.id);
+    const userRef = doc(db, 'users', params.proof.uid);
 
-    if (params.decision === 'APPROVED') {
-      const userUpdate: Record<string, unknown> = {
-        accountStatus: 'ACTIVE',
-        paymentRejectionReason: null,
-        latestProofId: params.proof.id,
-        updatedAt: serverTimestamp(),
-      };
-      // For B2C customers, payment approval makes their account ready to order immediately.
-      // For Suppliers, Agents, and B2B Customers, keep their existing role approval workflow next.
-      if (params.proof.role === 'b2c_customer') {
-        userUpdate.approvalStatus = 'approved';
+    await runTransaction(db, async (tx) => {
+      const liveProofSnap = await tx.get(proofRef);
+      if (!liveProofSnap.exists()) {
+        throw new Error('Registration payment proof not found.');
       }
-      batch.update(doc(db, 'users', params.proof.uid), userUpdate);
-    } else {
-      batch.update(doc(db, 'users', params.proof.uid), {
-        accountStatus: 'PAYMENT_REJECTED',
-        paymentRejectionReason: cleanReason,
-        latestProofId: params.proof.id,
+      if (liveProofSnap.data().status === 'APPROVED') {
+        throw new Error('This registration payment proof has already been approved.');
+      }
+
+      tx.update(proofRef, {
+        status: params.decision,
+        rejectionReason: params.decision === 'REJECTED' ? cleanReason : null,
+        reviewedByUid: params.adminUid,
+        reviewedByName: params.adminName.trim().slice(0, 120) || 'Super Admin',
+        reviewedAt: nowIso,
+        decisionHistory: nextHistory.slice(-50),
         updatedAt: serverTimestamp(),
       });
-    }
 
-    await batch.commit();
+      if (params.decision === 'APPROVED') {
+        const userUpdate: Record<string, unknown> = {
+          accountStatus: 'ACTIVE',
+          paymentRejectionReason: null,
+          latestProofId: params.proof.id,
+          updatedAt: serverTimestamp(),
+        };
+        if (params.proof.role === 'b2c_customer') {
+          userUpdate.approvalStatus = 'approved';
+        }
+        tx.update(userRef, userUpdate);
+      } else {
+        tx.update(userRef, {
+          accountStatus: 'PAYMENT_REJECTED',
+          paymentRejectionReason: cleanReason,
+          latestProofId: params.proof.id,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    });
   } catch (error) {
+    if (error instanceof Error && error.message.includes('already been approved')) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
@@ -779,6 +808,8 @@ export async function listAllUsersForAdmin(): Promise<DirectoryUserRecord[]> {
         agentId: data.agentId ?? null,
         referralCode: data.referralCode,
         referredByCode: data.referredByCode,
+        legalTermsAcceptedAt: data.legalTermsAcceptedAt ?? null,
+        privacyAcceptedAt: data.privacyAcceptedAt ?? null,
         createdAt: tsToIso(data.createdAt),
         updatedAt: tsToIso(data.updatedAt),
       };

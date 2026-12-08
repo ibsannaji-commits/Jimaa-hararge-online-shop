@@ -48,6 +48,8 @@ export interface UserAccount {
   agentId?: string | null;
   referralCode?: string;
   referredByCode?: string;
+  legalTermsAcceptedAt?: string | null;
+  privacyAcceptedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -1168,6 +1170,37 @@ export interface BannerRevenueRecord {
   createdAt: string;
   updatedAt: string;
 }
+
+export type AdminAuditCategory =
+  | 'USER_APPROVAL'
+  | 'VERIFICATION'
+  | 'PRICE_APPROVAL'
+  | 'ORDER_STATUS'
+  | 'PAYMENT_ESCROW'
+  | 'COMMISSION_RATE'
+  | 'COIN_WALLET'
+  | 'MODERATION'
+  | 'MONETIZATION'
+  | 'DATA_EXPORT'
+  | 'SETTINGS';
+
+export interface AdminAuditLog {
+  id: string;
+  category: AdminAuditCategory;
+  action: string;
+  targetCollection: string;
+  targetId: string;
+  targetLabel: string;
+  summary: string;
+  adminUid: string;
+  adminEmail: string;
+  adminName: string;
+  beforeSummary?: string | null;
+  afterSummary?: string | null;
+  dateKey: string;
+  createdAt: string;
+}
+
 
 
 

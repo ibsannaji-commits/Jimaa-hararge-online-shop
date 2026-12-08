@@ -61,6 +61,7 @@ import {
   isCommissionPaidOut,
   normalizeCommissionStatusLabel,
 } from '../utils/financeHelpers';
+import { validateEthiopianPhoneInput } from '../utils/rateLimiter';
 import {
   AlertCircle,
   AlertTriangle,
@@ -92,6 +93,7 @@ interface MarketplacePortalProps {
   onGoToAdmin: () => void;
   onOpenWallet?: (tab?: 'wallet' | 'buy' | 'terms') => void;
   onOpenPlans?: () => void;
+  onOpenLegal?: (docTab: 'terms' | 'privacy') => void;
 }
 
 export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
@@ -100,6 +102,7 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
   onGoToAdmin,
   onOpenWallet,
   onOpenPlans,
+  onOpenLegal,
 }) => {
   const t = translations[lang];
   const {
@@ -136,6 +139,7 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
   const [address, setAddress] = useState('');
   const [payoutAccount, setPayoutAccount] = useState('');
   const [referredByCode, setReferredByCode] = useState('');
+  const [legalAccepted, setLegalAccepted] = useState(false);
   const [regBusy, setRegBusy] = useState(false);
   const [regError, setRegError] = useState('');
 
@@ -332,7 +336,30 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
     e.preventDefault();
     if (!firebaseUser) return;
     if (!displayName.trim() || !phone.trim()) {
-      setRegError('Full name and phone number are required.');
+      setRegError(
+        lang === 'om'
+          ? 'Maqaan guutuu fi lakkoofsi bilbilaa dirqama.'
+          : lang === 'am'
+          ? 'ሙሉ ስም እና ስልክ ቁጥር ግዴታ ነው።'
+          : 'Full name and phone number are required.'
+      );
+      return;
+    }
+
+    const phoneCheck = validateEthiopianPhoneInput(phone, lang);
+    if (!phoneCheck.valid) {
+      setRegError(phoneCheck.error || 'Enter a valid Ethiopian phone number.');
+      return;
+    }
+
+    if (!legalAccepted) {
+      setRegError(
+        lang === 'om'
+          ? 'Galmaa’uuf dura Seera fi Haalduree fi Imaammata Mateenyaa (DRAFT) mirkaneessuu qabda.'
+          : lang === 'am'
+          ? 'ለመመዝገብ የአገልግሎት ውልን እና የግላዊነት ፖሊሲን (DRAFT) መቀበል አለብዎት።'
+          : 'You must accept the Terms & Conditions (DRAFT) and Privacy Policy (DRAFT) before registering.'
+      );
       return;
     }
 
@@ -385,12 +412,13 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
     setRegBusy(true);
     setRegError('');
     try {
+      const nowConsentIso = new Date().toISOString();
       await registerMarketplaceAccount({
         uid: firebaseUser.uid,
         displayName: displayName.trim(),
         requestedRole,
         email: firebaseUser.email || '',
-        phone: phone.trim(),
+        phone: phoneCheck.normalized,
         businessName,
         businessType,
         licenseNumber,
@@ -401,6 +429,8 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
         address,
         payoutAccount,
         referredByCode,
+        legalTermsAcceptedAt: nowConsentIso,
+        privacyAcceptedAt: nowConsentIso,
         transactionId: expectedFee > 0 ? txId.trim() : undefined,
         paymentDateTime: expectedFee > 0 ? paymentDateTime : undefined,
         amountPaidETB: expectedFee > 0 ? Number(amountPaidETB) : undefined,
@@ -1345,9 +1375,55 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
               </label>
             </div>
 
+            {/* MANDATORY LEGAL TERMS & PRIVACY POLICY (DRAFT) ACCEPTANCE CHECKBOX */}
+            <div className="p-3.5 rounded-2xl bg-[#EEF6F0] border border-[#C4E4C8] text-xs space-y-2">
+              <label className="flex items-start gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={legalAccepted}
+                  onChange={(e) => setLegalAccepted(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded text-[#006B3F] shrink-0"
+                  required
+                />
+                <span className="text-[#1C211E] leading-relaxed">
+                  {lang === 'om'
+                    ? 'Seera fi Haalduree (DRAFT) fi Imaammata Mateenyaa (DRAFT) Jimaa Hararge dubbisee fudhadheera. *'
+                    : lang === 'am'
+                    ? 'የJimaa Hararge የአገልግሎት ውልን (DRAFT) እና የግላዊነት ፖሊሲን (DRAFT) አንብቤ ተቀብያለሁ። *'
+                    : 'I have read and accept the Jimaa Hararge Terms & Conditions (DRAFT) and Privacy Policy (DRAFT). *'}
+                </span>
+              </label>
+              {onOpenLegal && (
+                <div className="flex flex-wrap gap-3 pl-6 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => onOpenLegal('terms')}
+                    className="text-[#006B3F] underline hover:text-[#004D2D]"
+                  >
+                    {lang === 'om'
+                      ? 'Seera fi Haalduree dubbisi (DRAFT)'
+                      : lang === 'am'
+                      ? 'የአገልግሎት ውል አንብብ (DRAFT)'
+                      : 'Read Terms & Conditions (DRAFT)'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenLegal('privacy')}
+                    className="text-[#006B3F] underline hover:text-[#004D2D]"
+                  >
+                    {lang === 'om'
+                      ? 'Imaammata Mateenyaa dubbisi (DRAFT)'
+                      : lang === 'am'
+                      ? 'የግላዊነት ፖሊሲ አንብብ (DRAFT)'
+                      : 'Read Privacy Policy (DRAFT)'}
+                  </button>
+                </div>
+              )}
+            </div>
+
             <button
               type="submit"
-              disabled={regBusy}
+              disabled={regBusy || !legalAccepted}
               className="w-full py-3 text-xs font-bold text-white bg-[#143521] hover:bg-[#0c2416] rounded-xl min-h-[44px] disabled:opacity-50"
             >
               {regBusy

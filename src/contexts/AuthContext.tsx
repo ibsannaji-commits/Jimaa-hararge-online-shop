@@ -15,9 +15,10 @@ import {
   normalizeEthiopianPhoneE164,
   SUPER_ADMIN_EMAIL,
 } from '../lib/firebase';
-import { CoinWallet, DirectoryUserRecord, UserRole, VerificationStatus } from '../types';
+import { CoinWallet, DirectoryUserRecord, LanguageCode, UserRole, VerificationStatus } from '../types';
 import { fetchUserProfile } from '../services/marketplaceService';
 import { fetchCoinWallet, subscribeCoinWallet } from '../services/coinChatService';
+import { assertOtpSendAllowed, assertSignInAllowed } from '../utils/rateLimiter';
 
 interface AuthContextValue {
   firebaseUser: User | null;
@@ -35,9 +36,9 @@ interface AuthContextValue {
   isPaymentPending: boolean;
   isPaymentRejected: boolean;
   isSuspended: boolean;
-  signInWithGoogle: () => Promise<void>;
-  sendPhoneOtp: (phoneRaw: string, containerId: string) => Promise<ConfirmationResult>;
-  confirmPhoneOtp: (confirmation: ConfirmationResult, code: string) => Promise<void>;
+  signInWithGoogle: (lang?: LanguageCode) => Promise<void>;
+  sendPhoneOtp: (phoneRaw: string, containerId: string, lang?: LanguageCode) => Promise<ConfirmationResult>;
+  confirmPhoneOtp: (confirmation: ConfirmationResult, code: string, lang?: LanguageCode) => Promise<void>;
   resetRecaptcha: () => void;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -101,9 +102,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const sendPhoneOtp = async (
     phoneRaw: string,
-    containerId: string
+    containerId: string,
+    lang: LanguageCode = 'en'
   ): Promise<ConfirmationResult> => {
     const normalized = normalizeEthiopianPhoneE164(phoneRaw);
+    assertOtpSendAllowed(normalized, lang);
     resetRecaptcha();
     const containerEl = document.getElementById(containerId);
     if (!containerEl) {
@@ -123,8 +126,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const confirmPhoneOtp = async (
     confirmation: ConfirmationResult,
-    code: string
+    code: string,
+    lang: LanguageCode = 'en'
   ): Promise<void> => {
+    assertSignInAllowed('otp_confirm', lang);
     const trimmed = code.trim();
     if (!/^\d{6}$/.test(trimmed)) {
       throw new Error('Enter the 6-digit SMS verification code.');
@@ -133,7 +138,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     resetRecaptcha();
   };
 
-  const signInWithGoogle = async () => {
+  const signInWithGoogle = async (lang: LanguageCode = 'en') => {
+    assertSignInAllowed('google', lang);
     await signInWithPopup(auth, googleProvider);
   };
 

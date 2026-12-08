@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
+  AdminAuditLog,
   ApprovedPriceHistoryEntry,
   BannerRevenueRecord,
   BasmatiMediaItem,
@@ -115,6 +116,8 @@ import { AdminBasmatiPanel } from './AdminBasmatiPanel';
 import { AdminTrustPricePanel } from './AdminTrustPricePanel';
 import { AdminLiveEventsPanel } from './AdminLiveEventsPanel';
 import { AdminMonetizationPanel } from './AdminMonetizationPanel';
+import { AdminHardeningPanel } from './AdminHardeningPanel';
+import { fetchAdminAuditLogs, logAdminAuditAction } from '../services/auditExportService';
 import { adminFetchAllBasmatiMedia } from '../services/basmatiMediaService';
 import {
   adminFetchAllLiveEventClicks,
@@ -216,6 +219,7 @@ type AdminTabId =
   | 'payments'
   | 'expenses'
   | 'reports'
+  | 'hardening'
   | 'legacy';
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
@@ -288,6 +292,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [featuredSlots, setFeaturedSlots] = useState<FeaturedListingSlot[]>([]);
   const [sponsorBanners, setSponsorBanners] = useState<SponsorBanner[]>([]);
   const [bannerRevenues, setBannerRevenues] = useState<BannerRevenueRecord[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AdminAuditLog[]>([]);
 
   // Registration Fee Settings & Telebirr Proofs
   const [regSettings, setRegSettings] = useState<RegistrationFeeSettings>(
@@ -398,6 +403,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         subList,
         featData,
         bannerData,
+        audLogs,
       ] = await Promise.all([
         adminFetchAllProducts(),
         listAllUsersForAdmin(),
@@ -436,6 +442,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         adminFetchAllSubscriptions(),
         adminFetchAllFeaturedData(),
         adminFetchAllSponsorBannersAndRevenues(),
+        fetchAdminAuditLogs(),
       ]);
 
       // Non-destructive check: ensure Basmati 5 grades are synced to Firestore /products so suppliers can submit KG prices
@@ -488,6 +495,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setFeaturedSlots(featData.slots);
       setSponsorBanners(bannerData.banners);
       setBannerRevenues(bannerData.revenues);
+      setAuditLogs(audLogs);
 
       // Resolve secure Storage blob/URLs for Admin screenshot previews
       const imageEntries: Record<string, string> = {};
@@ -611,6 +619,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         adminNote,
         adminUid: firebaseUser.uid,
       });
+      await logAdminAuditAction({
+        category: 'PRICE_APPROVAL',
+        action: 'APPROVE_PRICE_OFFER',
+        targetCollection: 'supplier_offers',
+        targetId: offer.id,
+        targetLabel: `${offer.productName} (${offer.supplierName})`,
+        summary: `Approved B2B ${wPrice} ETB & B2C ${rPrice} ETB`,
+        adminUid: firebaseUser.uid,
+        adminEmail: firebaseUser.email || '',
+        adminName: firebaseUser.displayName || BUSINESS_CONFIG.ownerName,
+      });
       onProductsUpdated();
       await loadAdminWorkspace();
       setNotice({
@@ -631,6 +650,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setNotice(null);
     try {
       await adminRejectOffer(offerId, firebaseUser.uid, adminNote);
+      await logAdminAuditAction({
+        category: 'PRICE_APPROVAL',
+        action: 'REJECT_PRICE_OFFER',
+        targetCollection: 'supplier_offers',
+        targetId: offerId,
+        targetLabel: offerId,
+        summary: `Rejected supplier price submission${adminNote ? `: ${adminNote}` : ''}`,
+        adminUid: firebaseUser.uid,
+        adminEmail: firebaseUser.email || '',
+      });
       await loadAdminWorkspace();
       setNotice({ type: 'success', text: 'Supplier price submission rejected.' });
     } catch (err) {
@@ -646,6 +675,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setNotice(null);
     try {
       await adminToggleProductActive(product, nextActive);
+      if (firebaseUser) {
+        await logAdminAuditAction({
+          category: 'SETTINGS',
+          action: nextActive ? 'ACTIVATE_PRODUCT' : 'DEACTIVATE_PRODUCT',
+          targetCollection: 'products',
+          targetId: product.id,
+          targetLabel: product.name,
+          summary: `${product.name} marked ${nextActive ? 'ACTIVE' : 'INACTIVE'}`,
+          adminUid: firebaseUser.uid,
+          adminEmail: firebaseUser.email || '',
+        });
+      }
       await loadAdminWorkspace();
       onProductsUpdated();
       setNotice({
@@ -666,6 +707,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setBusy(true);
     try {
       await adminClearPublishedPrice(productId);
+      if (firebaseUser) {
+        await logAdminAuditAction({
+          category: 'PRICE_APPROVAL',
+          action: 'CLEAR_PUBLISHED_PRICE',
+          targetCollection: 'products',
+          targetId: productId,
+          targetLabel: productId,
+          summary: 'Cleared published price back to Gatii gaafadhu',
+          adminUid: firebaseUser.uid,
+          adminEmail: firebaseUser.email || '',
+        });
+      }
       await loadAdminWorkspace();
       onProductsUpdated();
       setNotice({ type: 'success', text: 'Cleared published price back to “Gatii gaafadhu”.' });
@@ -680,6 +733,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setBusy(true);
     try {
       await adminUpdateUserApproval(uid, status);
+      if (firebaseUser) {
+        await logAdminAuditAction({
+          category: 'USER_APPROVAL',
+          action: status === 'approved' ? 'APPROVE_USER_ROLE' : 'REJECT_USER_ROLE',
+          targetCollection: 'users',
+          targetId: uid,
+          targetLabel: users.find((x) => x.account.uid === uid)?.account.displayName || uid,
+          summary: `User approval status updated to ${status}`,
+          adminUid: firebaseUser.uid,
+          adminEmail: firebaseUser.email || '',
+        });
+      }
       await loadAdminWorkspace();
       setNotice({ type: 'success', text: `User account ${status}.` });
     } catch (err) {
@@ -707,6 +772,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         productsSupplied: targetUser.pii?.productsSupplied,
         verificationStatus,
         reason: verificationNotes[uid]?.trim() || '',
+      });
+      await logAdminAuditAction({
+        category: 'VERIFICATION',
+        action: 'SET_VERIFICATION_STATUS',
+        targetCollection: 'users',
+        targetId: uid,
+        targetLabel: targetUser.account.displayName,
+        summary: `Set KYC verification status to ${verificationStatus}`,
+        adminUid: firebaseUser.uid,
+        adminEmail: firebaseUser.email || '',
       });
       await loadAdminWorkspace();
       setNotice({
@@ -795,6 +870,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         agentId: resolvedAgentId,
         generateLedgers,
       });
+      if (firebaseUser) {
+        await logAdminAuditAction({
+          category: 'ORDER_STATUS',
+          action: generateLedgers ? 'UPDATE_ORDER_AND_LEDGERS' : 'UPDATE_ORDER',
+          targetCollection: 'orders',
+          targetId: order.id,
+          targetLabel: order.orderCode,
+          summary: `Order ${order.orderCode} -> status ${nextStatus}${generateLedgers ? ' (+ ledgers)' : ''}`,
+          adminUid: firebaseUser.uid,
+          adminEmail: firebaseUser.email || '',
+        });
+      }
       await loadAdminWorkspace();
       setNotice({
         type: 'success',
@@ -833,6 +920,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         adminUid: firebaseUser.uid,
         adminName: firebaseUser.displayName || 'Super Admin',
         statusNote: edit.statusNote,
+      });
+      await logAdminAuditAction({
+        category: 'ORDER_STATUS',
+        action: 'UPDATE_ORDER_STATUS',
+        targetCollection: 'orders',
+        targetId: order.id,
+        targetLabel: order.orderCode,
+        summary: `Status ${order.status} -> ${edit.status}${chosenSupplierName ? ` · Supplier: ${chosenSupplierName}` : ''}`,
+        adminUid: firebaseUser.uid,
+        adminEmail: firebaseUser.email || '',
       });
       setPhase3OrderEdits((p) => ({
         ...p,
@@ -1005,6 +1102,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setNotice(null);
     try {
       await adminSaveRegistrationSettings(regSettings, firebaseUser.uid);
+      await logAdminAuditAction({
+        category: 'SETTINGS',
+        action: 'UPDATE_REGISTRATION_FEES',
+        targetCollection: 'settings',
+        targetId: 'registration',
+        targetLabel: 'Registration Fee Settings',
+        summary: `Updated registration fees (Telebirr: ${regSettings.telebirrNumber})`,
+        adminUid: firebaseUser.uid,
+        adminEmail: firebaseUser.email || '',
+      });
       await loadAdminWorkspace();
       setNotice({
         type: 'success',
@@ -1048,6 +1155,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         reason,
         adminUid: firebaseUser.uid,
         adminName: firebaseUser.displayName || 'Super Admin',
+      });
+      await logAdminAuditAction({
+        category: 'USER_APPROVAL',
+        action: decision === 'APPROVED' ? 'APPROVE_REG_PROOF' : 'REJECT_REG_PROOF',
+        targetCollection: 'registration_proofs',
+        targetId: proof.id,
+        targetLabel: proof.applicantName,
+        summary: `${decision} ${proof.role} registration fee (${proof.amountPaidETB} ETB, Tx: ${proof.transactionId})`,
+        adminUid: firebaseUser.uid,
+        adminEmail: firebaseUser.email || '',
       });
       await loadAdminWorkspace();
       setNotice({
@@ -1191,6 +1308,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'payments', label: `Payments (${payments.length})`, icon: <CreditCard className="w-3.5 h-3.5 text-[#143521]" /> },
     { id: 'expenses', label: `${lang === 'om' ? 'Baasii' : lang === 'am' ? 'ወጪዎች' : 'Expenses'} (${expenses.length})`, icon: <Receipt className="w-3.5 h-3.5 text-[#991b1b]" /> },
     { id: 'reports', label: 'Financial Reports', icon: <BarChart3 className="w-3.5 h-3.5 text-[#256338]" /> },
+    { id: 'hardening', label: `Audit, Reconcile & Export (${auditLogs.length})`, icon: <ShieldCheck className="w-3.5 h-3.5 text-[#006B3F]" /> },
     { id: 'legacy', label: `Legacy & Checklist (${completedChecklistCount}/8)`, icon: <Database className="w-3.5 h-3.5 text-[#5b695e]" /> },
   ];
 
@@ -3348,6 +3466,41 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           onRefresh={loadAdminWorkspace}
           onNotice={setNotice}
           onZoomImage={setZoomProofUrl}
+        />
+      )}
+
+      {/* FINAL PHASE: AUDIT LOGS, FINANCIAL/COIN RECONCILE & EXPORT ALL DATA */}
+      {activeTab === 'hardening' && firebaseUser && (
+        <AdminHardeningPanel
+          lang={lang}
+          adminUid={firebaseUser.uid}
+          adminEmail={firebaseUser.email || ''}
+          adminName={firebaseUser.displayName || BUSINESS_CONFIG.ownerName}
+          products={catalogList}
+          users={users}
+          offers={offers}
+          orders={orders}
+          commissions={commissions}
+          deliveries={deliveries}
+          payments={payments}
+          expenses={expenses}
+          registrationProofs={regProofs}
+          p2pListings={p2pListings}
+          p2pOrders={p2pOrders}
+          p2pEscrows={p2pEscrows}
+          coinWallets={coinWallets}
+          coinLedger={coinLedger}
+          coinPurchases={coinPurchases}
+          basmatiMedia={basmatiMedia}
+          dailyPriceBoard={dailyBoard}
+          liveEvents={liveEvents}
+          subscriptions={subscriptions}
+          featuredRequests={featuredRequests}
+          featuredSlots={featuredSlots}
+          sponsorBanners={sponsorBanners}
+          bannerRevenues={bannerRevenues}
+          auditLogs={auditLogs}
+          onRefresh={loadAdminWorkspace}
         />
       )}
 

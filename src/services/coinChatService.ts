@@ -7,6 +7,7 @@ import {
   updateDoc,
   deleteDoc,
   writeBatch,
+  runTransaction,
   query,
   where,
   limit,
@@ -17,11 +18,14 @@ import {
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, getBlob } from 'firebase/storage';
 import {
+  auth,
   db,
   storage,
   OperationType,
   handleFirestoreError,
+  SUPER_ADMIN_EMAIL,
 } from '../lib/firebase';
+import { logAdminAuditAction } from './auditExportService';
 import {
   ChatAdminReadLog,
   CoinFinanceReportSummary,
@@ -230,6 +234,19 @@ export async function adminSaveCoinSettings(
       updatedByName: adminName.trim().slice(0, 120) || 'Super Admin',
       updatedAt: serverTimestamp(),
     });
+    if (auth.currentUser?.email === SUPER_ADMIN_EMAIL) {
+      await logAdminAuditAction({
+        category: 'SETTINGS',
+        action: 'UPDATE_COIN_SETTINGS',
+        targetCollection: 'settings',
+        targetId: 'coins',
+        targetLabel: 'Coin Settings',
+        summary: `Coin rate ${coinPriceETB} ETB/coin, ${charsPerCoin} chars/coin`,
+        adminUid,
+        adminEmail: auth.currentUser.email,
+        adminName,
+      });
+    }
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
   }
@@ -499,11 +516,25 @@ export async function submitCoinPurchaseRequest(params: {
   }
 
   const normTx = normalizeTxId(params.transactionId);
-  const existingTx = await getDoc(doc(db, 'coin_used_tx_ids', normTx));
-  if (existingTx.exists()) {
-    throw new Error(
-      `Transaction ID "${normTx}" has already been used. Reusing transaction IDs is blocked.`
-    );
+  if (!normTx || normTx.length < 4 || normTx.length > 64) {
+    throw new Error('Please enter a valid payment Transaction ID (4-64 alphanumeric characters).');
+  }
+  try {
+    const existingTx = await getDoc(doc(db, 'coin_used_tx_ids', normTx));
+    if (existingTx.exists()) {
+      throw new Error(
+        `Transaction ID "${normTx}" has already been used. Reusing transaction IDs is blocked.`
+      );
+    }
+  } catch (err) {
+    const code = (err as { code?: string })?.code || '';
+    const msg = err instanceof Error ? err.message : String(err);
+    if (code === 'permission-denied' || msg.toLowerCase().includes('missing or insufficient permissions')) {
+      throw new Error(
+        `Transaction ID "${normTx}" has already been used by another account. Reusing transaction IDs is blocked.`
+      );
+    }
+    throw err;
   }
 
   const { screenshotPath, screenshotUrl } = await uploadCoinPurchaseProof(
@@ -594,10 +625,22 @@ export async function resubmitCoinPurchaseRequest(params: {
   }
 
   const normTx = normalizeTxId(params.transactionId);
+  if (!normTx || normTx.length < 4 || normTx.length > 64) {
+    throw new Error('Please enter a valid payment Transaction ID (4-64 alphanumeric characters).');
+  }
   if (normTx !== existingPurchase.transactionId) {
-    const txSnap = await getDoc(doc(db, 'coin_used_tx_ids', normTx));
-    if (txSnap.exists()) {
-      throw new Error(`Transaction ID "${normTx}" is already registered.`);
+    try {
+      const txSnap = await getDoc(doc(db, 'coin_used_tx_ids', normTx));
+      if (txSnap.exists()) {
+        throw new Error(`Transaction ID "${normTx}" is already registered.`);
+      }
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      const msg = err instanceof Error ? err.message : String(err);
+      if (code === 'permission-denied' || msg.toLowerCase().includes('missing or insufficient permissions')) {
+        throw new Error(`Transaction ID "${normTx}" has already been used by another account.`);
+      }
+      throw err;
     }
   }
 
@@ -674,64 +717,92 @@ export async function adminReviewCoinPurchase(params: {
   const nextHistory = [...(purchase.decisionHistory || []), decisionEntry].slice(-30);
 
   try {
-    const batch = writeBatch(db);
     const purchaseRef = doc(db, 'coin_purchases', purchase.id);
+    const walletRef = doc(db, 'coin_wallets', purchase.uid);
 
-    batch.update(purchaseRef, {
-      status: decision,
-      rejectionReason: decision === 'REJECTED' ? cleanReason : null,
-      reviewedByUid: adminUid,
-      reviewedByName: adminName.trim().slice(0, 120) || 'Super Admin',
-      reviewedAt: nowIso,
-      decisionHistory: nextHistory,
-      updatedAt: serverTimestamp(),
-    });
+    await runTransaction(db, async (tx) => {
+      const livePurchaseSnap = await tx.get(purchaseRef);
+      if (!livePurchaseSnap.exists()) {
+        throw new Error('Coin purchase request not found.');
+      }
+      const livePurchase = livePurchaseSnap.data() as Record<string, unknown>;
+      if (livePurchase.status === 'APPROVED') {
+        throw new Error('This coin purchase has already been approved and credited.');
+      }
 
-    if (decision === 'APPROVED') {
-      const walletRef = doc(db, 'coin_wallets', purchase.uid);
-      const walletSnap = await getDoc(walletRef);
-      const existingData = walletSnap.exists() ? (walletSnap.data() as Record<string, unknown>) : null;
-      const oldBalance = Number(existingData?.balance ?? 0);
-      const oldPurchased = Number(existingData?.totalPurchased ?? 0);
-      const oldSpent = Number(existingData?.totalSpent ?? 0);
-      const oldRefunded = Number(existingData?.totalRefunded ?? 0);
-      const newBalance = oldBalance + purchase.coinAmount;
+      const walletSnap = decision === 'APPROVED' ? await tx.get(walletRef) : null;
 
-      batch.set(walletRef, {
-        uid: purchase.uid,
-        balance: newBalance,
-        totalPurchased: oldPurchased + purchase.coinAmount,
-        totalSpent: oldSpent,
-        totalRefunded: oldRefunded,
-        lastSpendTxId: (existingData?.lastSpendTxId as string | null) ?? null,
-        coinTermsAcceptedAt: (existingData?.coinTermsAcceptedAt as string | null) ?? nowIso,
-        coinTermsVersion: (existingData?.coinTermsVersion as string | null) ?? 'v1-draft',
+      tx.update(purchaseRef, {
+        status: decision,
+        rejectionReason: decision === 'REJECTED' ? cleanReason : null,
+        reviewedByUid: adminUid,
+        reviewedByName: adminName.trim().slice(0, 120) || 'Super Admin',
+        reviewedAt: nowIso,
+        decisionHistory: nextHistory,
         updatedAt: serverTimestamp(),
       });
 
-      const ledgerId = generateId('cbuy');
-      const dateKey = getLocalDateStr();
-      batch.set(doc(db, 'coin_ledger', ledgerId), {
-        id: ledgerId,
-        uid: purchase.uid,
-        userName: purchase.userName,
-        entryType: 'BUY',
-        coinDelta: purchase.coinAmount,
-        balanceAfter: newBalance,
-        etbValue: purchase.amountPaidETB,
-        reason: `Coin purchase approved (${purchase.paymentMethod} Tx: ${purchase.transactionId})`,
-        chatId: null,
-        messageId: null,
-        purchaseId: purchase.id,
-        dateKey,
-        monthKey: dateKey.slice(0, 7),
-        createdByUid: adminUid,
-        createdAt: serverTimestamp(),
+      if (decision === 'APPROVED') {
+        const existingData = walletSnap && walletSnap.exists()
+          ? (walletSnap.data() as Record<string, unknown>)
+          : null;
+        const oldBalance = Number(existingData?.balance ?? 0);
+        const oldPurchased = Number(existingData?.totalPurchased ?? 0);
+        const oldSpent = Number(existingData?.totalSpent ?? 0);
+        const oldRefunded = Number(existingData?.totalRefunded ?? 0);
+        const creditAmount = Number(livePurchase.coinAmount ?? purchase.coinAmount);
+        const newBalance = oldBalance + creditAmount;
+
+        tx.set(walletRef, {
+          uid: purchase.uid,
+          balance: newBalance,
+          totalPurchased: oldPurchased + creditAmount,
+          totalSpent: oldSpent,
+          totalRefunded: oldRefunded,
+          lastSpendTxId: (existingData?.lastSpendTxId as string | null) ?? null,
+          coinTermsAcceptedAt: (existingData?.coinTermsAcceptedAt as string | null) ?? nowIso,
+          coinTermsVersion: (existingData?.coinTermsVersion as string | null) ?? 'v1-draft',
+          updatedAt: serverTimestamp(),
+        });
+
+        const ledgerId = generateId('cbuy');
+        const dateKey = getLocalDateStr();
+        tx.set(doc(db, 'coin_ledger', ledgerId), {
+          id: ledgerId,
+          uid: purchase.uid,
+          userName: purchase.userName,
+          entryType: 'BUY',
+          coinDelta: creditAmount,
+          balanceAfter: newBalance,
+          etbValue: purchase.amountPaidETB,
+          reason: `Coin purchase approved (${purchase.paymentMethod} Tx: ${purchase.transactionId})`,
+          chatId: null,
+          messageId: null,
+          purchaseId: purchase.id,
+          dateKey,
+          monthKey: dateKey.slice(0, 7),
+          createdByUid: adminUid,
+          createdAt: serverTimestamp(),
+        });
+      }
+    });
+    if (auth.currentUser?.email === SUPER_ADMIN_EMAIL) {
+      await logAdminAuditAction({
+        category: 'COIN_WALLET',
+        action: decision === 'APPROVED' ? 'APPROVE_COIN_PURCHASE' : 'REJECT_COIN_PURCHASE',
+        targetCollection: 'coin_purchases',
+        targetId: purchase.id,
+        targetLabel: purchase.userName,
+        summary: `${decision} ${purchase.coinAmount} coins (${purchase.amountPaidETB} ETB, Tx: ${purchase.transactionId})`,
+        adminUid,
+        adminEmail: auth.currentUser.email,
+        adminName,
       });
     }
-
-    await batch.commit();
   } catch (err) {
+    if (err instanceof Error && err.message.includes('already been approved')) {
+      throw err;
+    }
     handleFirestoreError(err, OperationType.WRITE, `coin_purchases/${purchase.id}`);
   }
 }
@@ -753,55 +824,70 @@ export async function adminAdjustUserCoins(params: {
   }
 
   const walletRef = doc(db, 'coin_wallets', params.targetUid);
-  const walletSnap = await getDoc(walletRef);
-  const existingData = walletSnap.exists() ? (walletSnap.data() as Record<string, unknown>) : null;
-  const oldBalance = Number(existingData?.balance ?? 0);
-  const newBalance = oldBalance + delta;
-  if (newBalance < 0) {
-    throw new Error(`Adjustment cannot bring balance below 0 (current balance: ${oldBalance}).`);
-  }
-
-  const oldPurchased = Number(existingData?.totalPurchased ?? 0);
-  const oldSpent = Number(existingData?.totalSpent ?? 0);
-  const oldRefunded = Number(existingData?.totalRefunded ?? 0);
-  const nextRefunded =
-    params.entryType === 'REFUND' && delta > 0 ? oldRefunded + delta : oldRefunded;
-
   const ledgerId = generateId(params.entryType === 'REFUND' ? 'cref' : 'cadj');
   const dateKey = getLocalDateStr();
 
   try {
-    const batch = writeBatch(db);
-    batch.set(walletRef, {
-      uid: params.targetUid,
-      balance: newBalance,
-      totalPurchased: oldPurchased,
-      totalSpent: oldSpent,
-      totalRefunded: nextRefunded,
-      lastSpendTxId: (existingData?.lastSpendTxId as string | null) ?? null,
-      coinTermsAcceptedAt: (existingData?.coinTermsAcceptedAt as string | null) ?? null,
-      coinTermsVersion: (existingData?.coinTermsVersion as string | null) ?? null,
-      updatedAt: serverTimestamp(),
+    await runTransaction(db, async (tx) => {
+      const walletSnap = await tx.get(walletRef);
+      const existingData = walletSnap.exists() ? (walletSnap.data() as Record<string, unknown>) : null;
+      const oldBalance = Number(existingData?.balance ?? 0);
+      const newBalance = oldBalance + delta;
+      if (newBalance < 0) {
+        throw new Error(`Adjustment cannot bring balance below 0 (current balance: ${oldBalance}).`);
+      }
+
+      const oldPurchased = Number(existingData?.totalPurchased ?? 0);
+      const oldSpent = Number(existingData?.totalSpent ?? 0);
+      const oldRefunded = Number(existingData?.totalRefunded ?? 0);
+      const nextRefunded =
+        params.entryType === 'REFUND' && delta > 0 ? oldRefunded + delta : oldRefunded;
+
+      tx.set(walletRef, {
+        uid: params.targetUid,
+        balance: newBalance,
+        totalPurchased: oldPurchased,
+        totalSpent: oldSpent,
+        totalRefunded: nextRefunded,
+        lastSpendTxId: (existingData?.lastSpendTxId as string | null) ?? null,
+        coinTermsAcceptedAt: (existingData?.coinTermsAcceptedAt as string | null) ?? null,
+        coinTermsVersion: (existingData?.coinTermsVersion as string | null) ?? null,
+        updatedAt: serverTimestamp(),
+      });
+      tx.set(doc(db, 'coin_ledger', ledgerId), {
+        id: ledgerId,
+        uid: params.targetUid,
+        userName: params.targetName.trim().slice(0, 120) || 'User',
+        entryType: params.entryType,
+        coinDelta: delta,
+        balanceAfter: newBalance,
+        etbValue: null,
+        reason: params.reason.trim().slice(0, 300),
+        chatId: null,
+        messageId: null,
+        purchaseId: null,
+        dateKey,
+        monthKey: dateKey.slice(0, 7),
+        createdByUid: params.adminUid,
+        createdAt: serverTimestamp(),
+      });
     });
-    batch.set(doc(db, 'coin_ledger', ledgerId), {
-      id: ledgerId,
-      uid: params.targetUid,
-      userName: params.targetName.trim().slice(0, 120) || 'User',
-      entryType: params.entryType,
-      coinDelta: delta,
-      balanceAfter: newBalance,
-      etbValue: null,
-      reason: params.reason.trim().slice(0, 300),
-      chatId: null,
-      messageId: null,
-      purchaseId: null,
-      dateKey,
-      monthKey: dateKey.slice(0, 7),
-      createdByUid: params.adminUid,
-      createdAt: serverTimestamp(),
-    });
-    await batch.commit();
+    if (auth.currentUser?.email === SUPER_ADMIN_EMAIL) {
+      await logAdminAuditAction({
+        category: 'COIN_WALLET',
+        action: params.entryType === 'REFUND' ? 'REFUND_USER_COINS' : 'ADJUST_USER_COINS',
+        targetCollection: 'coin_wallets',
+        targetId: params.targetUid,
+        targetLabel: params.targetName,
+        summary: `${delta > 0 ? `+${delta}` : delta} coins (${params.reason.trim().slice(0, 180)})`,
+        adminUid: params.adminUid,
+        adminEmail: auth.currentUser.email,
+      });
+    }
   } catch (err) {
+    if (err instanceof Error && err.message.includes('cannot bring balance below 0')) {
+      throw err;
+    }
     handleFirestoreError(err, OperationType.WRITE, `coin_wallets/${params.targetUid}`);
   }
 }
@@ -1116,103 +1202,120 @@ export async function sendPaidP2PChatMessage(params: {
     );
   }
 
-  // 3. Block check (verify neither side blocked the other)
+  // 3 & 4. Block check + Atomic coin deduction + ledger + message in ONE Firestore transaction
   const otherUid = isBuyerSender ? chat.sellerId : chat.buyerId;
-  const [blockedMeSnap, iBlockedSnap] = await Promise.all([
-    getDoc(doc(db, 'p2p_user_blocks', `${otherUid}_${senderId}`)),
-    getDoc(doc(db, 'p2p_user_blocks', `${senderId}_${otherUid}`)),
-  ]);
-  if (blockedMeSnap.exists()) {
-    throw new Error('You cannot send messages because the other user blocked this conversation.');
-  }
-  if (iBlockedSnap.exists()) {
-    throw new Error('Unblock this user first before sending a message.');
-  }
-
-  // 4. Verify live coin balance from Firestore
   const walletRef = doc(db, 'coin_wallets', senderId);
-  const walletSnap = await getDoc(walletRef);
-  if (!walletSnap.exists()) {
-    throw new Error('ZERO_COINS_BUY_REQUIRED');
-  }
-  const walletData = walletSnap.data() as Record<string, unknown>;
-  const currentBalance = Number(walletData.balance ?? 0);
-  const currentSpent = Number(walletData.totalSpent ?? 0);
+  const chatRef = doc(db, 'p2p_chats', chat.id);
+  const blockedMeRef = doc(db, 'p2p_user_blocks', `${otherUid}_${senderId}`);
+  const iBlockedRef = doc(db, 'p2p_user_blocks', `${senderId}_${otherUid}`);
 
-  if (currentBalance < coinCost) {
-    throw new Error(`INSUFFICIENT_COINS:${coinCost}:${currentBalance}`);
-  }
-
-  const newBalance = currentBalance - coinCost;
   const messageId = generateId('msg');
   const ledgerId = `led_${messageId}`.slice(0, 128);
   const dateKey = getLocalDateStr();
   const monthKey = dateKey.slice(0, 7);
 
   try {
-    const batch = writeBatch(db);
+    await runTransaction(db, async (tx) => {
+      const [blockedMeSnap, iBlockedSnap, walletSnap, liveChatSnap] = await Promise.all([
+        tx.get(blockedMeRef),
+        tx.get(iBlockedRef),
+        tx.get(walletRef),
+        tx.get(chatRef),
+      ]);
 
-    // 1) Append-only SPEND ledger entry
-    batch.set(doc(db, 'coin_ledger', ledgerId), {
-      id: ledgerId,
-      uid: senderId,
-      userName: senderName.trim().slice(0, 120) || 'User',
-      entryType: 'SPEND',
-      coinDelta: -coinCost,
-      balanceAfter: newBalance,
-      etbValue: Number((coinCost * coinSettings.coinPriceETB).toFixed(2)),
-      reason: `Paid P2P chat (${chat.listingTitle}) · ${charCount} chars`,
-      chatId: chat.id,
-      messageId,
-      purchaseId: null,
-      dateKey,
-      monthKey,
-      createdByUid: senderId,
-      createdAt: serverTimestamp(),
+      if (blockedMeSnap.exists()) {
+        throw new Error('You cannot send messages because the other user blocked this conversation.');
+      }
+      if (iBlockedSnap.exists()) {
+        throw new Error('Unblock this user first before sending a message.');
+      }
+      if (!walletSnap.exists()) {
+        throw new Error('ZERO_COINS_BUY_REQUIRED');
+      }
+
+      const walletData = walletSnap.data() as Record<string, unknown>;
+      const currentBalance = Number(walletData.balance ?? 0);
+      const currentSpent = Number(walletData.totalSpent ?? 0);
+      if (currentBalance < coinCost) {
+        throw new Error(`INSUFFICIENT_COINS:${coinCost}:${currentBalance}`);
+      }
+
+      const liveChatData = liveChatSnap.exists()
+        ? (liveChatSnap.data() as Record<string, unknown>)
+        : {};
+      const liveUnreadBuyer = Number(liveChatData.unreadByBuyer ?? chat.unreadByBuyer ?? 0);
+      const liveUnreadSeller = Number(liveChatData.unreadBySeller ?? chat.unreadBySeller ?? 0);
+      const newBalance = currentBalance - coinCost;
+
+      // 1) Append-only SPEND ledger entry
+      tx.set(doc(db, 'coin_ledger', ledgerId), {
+        id: ledgerId,
+        uid: senderId,
+        userName: senderName.trim().slice(0, 120) || 'User',
+        entryType: 'SPEND',
+        coinDelta: -coinCost,
+        balanceAfter: newBalance,
+        etbValue: Number((coinCost * coinSettings.coinPriceETB).toFixed(2)),
+        reason: `Paid P2P chat (${chat.listingTitle}) · ${charCount} chars`,
+        chatId: chat.id,
+        messageId,
+        purchaseId: null,
+        dateKey,
+        monthKey,
+        createdByUid: senderId,
+        createdAt: serverTimestamp(),
+      });
+
+      // 2) Atomic wallet deduction linked to ledgerId & messageId
+      tx.update(walletRef, {
+        balance: newBalance,
+        totalSpent: currentSpent + coinCost,
+        lastSpendTxId: ledgerId,
+        updatedAt: serverTimestamp(),
+      });
+
+      // 3) Chat message document
+      tx.set(doc(db, 'p2p_chats', chat.id, 'messages', messageId), {
+        id: messageId,
+        chatId: chat.id,
+        senderId,
+        senderName: senderName.trim().slice(0, 120) || 'User',
+        text,
+        unicodeCharCount: charCount,
+        coinCost,
+        isSystem: false,
+        ledgerEntryId: ledgerId,
+        createdAtMs: nowMs,
+        createdAt: serverTimestamp(),
+      });
+
+      // 4) Chat summary, timestamps & unread counter
+      tx.update(chatRef, {
+        lastMessageText: text.slice(0, 180),
+        lastSenderId: senderId,
+        lastSenderAt: serverTimestamp(),
+        ...(isBuyerSender
+          ? {
+              lastSentMsByBuyer: nowMs,
+              unreadBySeller: liveUnreadSeller + 1,
+            }
+          : {
+              lastSentMsBySeller: nowMs,
+              unreadByBuyer: liveUnreadBuyer + 1,
+            }),
+        updatedAt: serverTimestamp(),
+      });
     });
-
-    // 2) Atomic wallet deduction linked to ledgerId & messageId
-    batch.update(walletRef, {
-      balance: newBalance,
-      totalSpent: currentSpent + coinCost,
-      lastSpendTxId: ledgerId,
-      updatedAt: serverTimestamp(),
-    });
-
-    // 3) Chat message document
-    batch.set(doc(db, 'p2p_chats', chat.id, 'messages', messageId), {
-      id: messageId,
-      chatId: chat.id,
-      senderId,
-      senderName: senderName.trim().slice(0, 120) || 'User',
-      text,
-      unicodeCharCount: charCount,
-      coinCost,
-      isSystem: false,
-      ledgerEntryId: ledgerId,
-      createdAtMs: nowMs,
-      createdAt: serverTimestamp(),
-    });
-
-    // 4) Chat summary, timestamps & unread counter
-    batch.update(doc(db, 'p2p_chats', chat.id), {
-      lastMessageText: text.slice(0, 180),
-      lastSenderId: senderId,
-      lastSenderAt: serverTimestamp(),
-      ...(isBuyerSender
-        ? {
-            lastSentMsByBuyer: nowMs,
-            unreadBySeller: Number(chat.unreadBySeller ?? 0) + 1,
-          }
-        : {
-            lastSentMsBySeller: nowMs,
-            unreadByBuyer: Number(chat.unreadByBuyer ?? 0) + 1,
-          }),
-      updatedAt: serverTimestamp(),
-    });
-
-    await batch.commit();
   } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message === 'ZERO_COINS_BUY_REQUIRED' ||
+        err.message.startsWith('INSUFFICIENT_COINS:') ||
+        err.message.includes('blocked') ||
+        err.message.includes('Unblock'))
+    ) {
+      throw err;
+    }
     handleFirestoreError(err, OperationType.WRITE, `p2p_chats/${chat.id}/messages/${messageId}`);
   }
 }

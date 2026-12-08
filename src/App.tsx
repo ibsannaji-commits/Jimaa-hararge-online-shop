@@ -45,6 +45,9 @@ const OrderInquiryModal = lazy(() =>
 const CoinWalletModal = lazy(() =>
   import('./components/CoinWalletModal').then((m) => ({ default: m.CoinWalletModal }))
 );
+const LegalPagesModal = lazy(() =>
+  import('./components/LegalPagesModal').then((m) => ({ default: m.LegalPagesModal }))
+);
 
 function RouteLoadingFallback({ lang }: { lang: LanguageCode }) {
   return (
@@ -74,10 +77,17 @@ export default function App() {
   // Coins Wallet & Draft Terms modal state
   const [walletModalOpen, setWalletModalOpen] = useState(false);
   const [walletModalTab, setWalletModalTab] = useState<WalletModalTab>('wallet');
+  const [legalModalOpen, setLegalModalOpen] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState<'terms' | 'privacy'>('terms');
 
   const openWalletModal = (tab: WalletModalTab = 'wallet') => {
     setWalletModalTab(tab);
     setWalletModalOpen(true);
+  };
+
+  const openLegalModal = (tab: 'terms' | 'privacy' = 'terms') => {
+    setLegalModalTab(tab);
+    setLegalModalOpen(true);
   };
 
   const loadProducts = async () => {
@@ -254,6 +264,7 @@ export default function App() {
               onGoToAdmin={() => setCurrentTab('admin')}
               onOpenWallet={(tab) => openWalletModal(tab || 'wallet')}
               onOpenPlans={() => setCurrentTab('plans')}
+              onOpenLegal={(docTab) => openLegalModal(docTab)}
             />
           )}
 
@@ -298,6 +309,14 @@ export default function App() {
             }}
           />
         )}
+
+        {legalModalOpen && (
+          <LegalPagesModal
+            lang={lang}
+            initialTab={legalModalTab}
+            onClose={() => setLegalModalOpen(false)}
+          />
+        )}
       </Suspense>
 
       <Footer
@@ -307,6 +326,7 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onOpenCoinTerms={() => openWalletModal('terms')}
+        onOpenLegal={(docTab) => openLegalModal(docTab)}
       />
 
       {/* Android Mobile-First Compact Bottom Navigation Bar (<= 64px height, >= 44px tap targets) */}

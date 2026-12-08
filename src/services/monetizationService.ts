@@ -11,9 +11,11 @@ import {
   updateDoc,
   where,
   writeBatch,
+  runTransaction,
 } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { db, storage } from '../lib/firebase';
+import { auth, db, storage, SUPER_ADMIN_EMAIL } from '../lib/firebase';
+import { logAdminAuditAction } from './auditExportService';
 import { DEFAULT_MONETIZATION_SETTINGS } from '../data/initialData';
 import {
   BannerPlacement,
@@ -229,6 +231,19 @@ export async function adminSaveMonetizationSettings(params: {
     updatedByName: adminName,
     updatedAt: serverTimestamp(),
   });
+  if (auth.currentUser?.email === SUPER_ADMIN_EMAIL) {
+    await logAdminAuditAction({
+      category: 'MONETIZATION',
+      action: 'UPDATE_MONETIZATION_SETTINGS',
+      targetCollection: 'settings',
+      targetId: 'monetization',
+      targetLabel: 'Plans & Featured Rates',
+      summary: `Updated Premium monthly/yearly & featured slot rates`,
+      adminUid,
+      adminEmail: auth.currentUser.email,
+      adminName,
+    });
+  }
 }
 
 // =========================================================================
@@ -293,9 +308,18 @@ export async function submitSubscriptionPayment(params: {
 
   // Check for reused transaction ID before uploading screenshot
   const txRef = doc(db, 'monetization_used_tx_ids', txId);
-  const existingTx = await getDoc(txRef);
-  if (existingTx.exists()) {
-    throw new Error('This Transaction ID was already used for another payment.');
+  try {
+    const existingTx = await getDoc(txRef);
+    if (existingTx.exists()) {
+      throw new Error('This Transaction ID was already used for another payment.');
+    }
+  } catch (err) {
+    const code = (err as { code?: string })?.code || '';
+    const msg = err instanceof Error ? err.message : String(err);
+    if (code === 'permission-denied' || msg.toLowerCase().includes('missing or insufficient permissions')) {
+      throw new Error('This Transaction ID was already used by another account.');
+    }
+    throw err;
   }
 
   const subId = `sub_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -472,29 +496,52 @@ export async function adminApproveSubscription(params: {
   const startDate = getLocalDateKey(nowMs);
   const expiryDate = getLocalDateKey(expiryMs);
 
-  const batch = writeBatch(db);
-  batch.update(doc(db, 'subscriptions', sub.id), {
-    status: 'ACTIVE',
-    startDate,
-    startAtMs: nowMs,
-    expiryDate,
-    expiryAtMs: expiryMs,
-    rejectionReason: null,
-    reviewedByUid: adminUid,
-    reviewedByName: adminName,
-    reviewedAt: new Date(nowMs).toISOString(),
-    updatedAt: serverTimestamp(),
-  });
+  const subRef = doc(db, 'subscriptions', sub.id);
+  const badgeRef = doc(db, 'premium_badges', sub.userId);
 
-  batch.set(doc(db, 'premium_badges', sub.userId), {
-    uid: sub.userId,
-    plan: 'PREMIUM',
-    priorityInSearch,
-    expiryAtMs: expiryMs,
-    updatedAt: serverTimestamp(),
-  });
+  await runTransaction(db, async (tx) => {
+    const liveSubSnap = await tx.get(subRef);
+    if (!liveSubSnap.exists()) {
+      throw new Error('Subscription request not found.');
+    }
+    if (liveSubSnap.data().status !== 'PENDING') {
+      throw new Error('This subscription request has already been processed.');
+    }
 
-  await batch.commit();
+    tx.update(subRef, {
+      status: 'ACTIVE',
+      startDate,
+      startAtMs: nowMs,
+      expiryDate,
+      expiryAtMs: expiryMs,
+      rejectionReason: null,
+      reviewedByUid: adminUid,
+      reviewedByName: adminName,
+      reviewedAt: new Date(nowMs).toISOString(),
+      updatedAt: serverTimestamp(),
+    });
+
+    tx.set(badgeRef, {
+      uid: sub.userId,
+      plan: 'PREMIUM',
+      priorityInSearch,
+      expiryAtMs: expiryMs,
+      updatedAt: serverTimestamp(),
+    });
+  });
+  if (auth.currentUser?.email === SUPER_ADMIN_EMAIL) {
+    await logAdminAuditAction({
+      category: 'MONETIZATION',
+      action: 'APPROVE_SUBSCRIPTION',
+      targetCollection: 'subscriptions',
+      targetId: sub.id,
+      targetLabel: sub.userName,
+      summary: `Approved ${sub.billingCycle} Premium plan (${sub.amountPaidETB} ETB, Tx: ${sub.transactionId})`,
+      adminUid,
+      adminEmail: auth.currentUser.email,
+      adminName,
+    });
+  }
 }
 
 export async function adminRejectSubscription(params: {
@@ -685,9 +732,18 @@ export async function submitFeaturedListingRequest(params: {
   }
 
   const txRef = doc(db, 'monetization_used_tx_ids', txId);
-  const existingTx = await getDoc(txRef);
-  if (existingTx.exists()) {
-    throw new Error('This Transaction ID was already used.');
+  try {
+    const existingTx = await getDoc(txRef);
+    if (existingTx.exists()) {
+      throw new Error('This Transaction ID was already used.');
+    }
+  } catch (err) {
+    const code = (err as { code?: string })?.code || '';
+    const msg = err instanceof Error ? err.message : String(err);
+    if (code === 'permission-denied' || msg.toLowerCase().includes('missing or insufficient permissions')) {
+      throw new Error('This Transaction ID was already used by another account.');
+    }
+    throw err;
   }
 
   const reqId = `freq_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -840,39 +896,64 @@ export async function adminApproveFeaturedRequest(params: {
   const endAtMs = nowMs + req.durationDays * ONE_DAY_MS;
   const slotId = `fslot_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
-  const batch = writeBatch(db);
-  batch.set(doc(db, 'featured_listings', slotId), {
-    id: slotId,
-    requestId: req.id,
-    supplierId: req.supplierId,
-    supplierName: req.supplierName,
-    productId: req.productId,
-    productCode: req.productCode || null,
-    productName: req.productName,
-    productCategory: req.productCategory,
-    placement: req.placement,
-    durationDays: req.durationDays,
-    startDate: getLocalDateKey(nowMs),
-    startAtMs: nowMs,
-    endDate: getLocalDateKey(endAtMs),
-    endAtMs,
-    approvalStatus: 'APPROVED',
-    isActive: true,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+  const reqRef = doc(db, 'featured_requests', req.id);
+  const slotRef = doc(db, 'featured_listings', slotId);
+
+  await runTransaction(db, async (tx) => {
+    const liveReqSnap = await tx.get(reqRef);
+    if (!liveReqSnap.exists()) {
+      throw new Error('Featured listing request not found.');
+    }
+    if (liveReqSnap.data().status !== 'PENDING') {
+      throw new Error('This featured listing request has already been processed.');
+    }
+
+    tx.set(slotRef, {
+      id: slotId,
+      requestId: req.id,
+      supplierId: req.supplierId,
+      supplierName: req.supplierName,
+      productId: req.productId,
+      productCode: req.productCode || null,
+      productName: req.productName,
+      productCategory: req.productCategory,
+      placement: req.placement,
+      durationDays: req.durationDays,
+      startDate: getLocalDateKey(nowMs),
+      startAtMs: nowMs,
+      endDate: getLocalDateKey(endAtMs),
+      endAtMs,
+      approvalStatus: 'APPROVED',
+      isActive: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    tx.update(reqRef, {
+      status: 'APPROVED',
+      featuredSlotId: slotId,
+      rejectionReason: null,
+      reviewedByUid: adminUid,
+      reviewedByName: adminName,
+      reviewedAt: new Date(nowMs).toISOString(),
+      updatedAt: serverTimestamp(),
+    });
   });
 
-  batch.update(doc(db, 'featured_requests', req.id), {
-    status: 'APPROVED',
-    featuredSlotId: slotId,
-    rejectionReason: null,
-    reviewedByUid: adminUid,
-    reviewedByName: adminName,
-    reviewedAt: new Date(nowMs).toISOString(),
-    updatedAt: serverTimestamp(),
-  });
+  if (auth.currentUser?.email === SUPER_ADMIN_EMAIL) {
+    await logAdminAuditAction({
+      category: 'MONETIZATION',
+      action: 'APPROVE_FEATURED_SLOT',
+      targetCollection: 'featured_requests',
+      targetId: req.id,
+      targetLabel: req.productName,
+      summary: `Approved featured slot (${req.placement}, ${req.durationDays}d, ${req.amountPaidETB} ETB)`,
+      adminUid,
+      adminEmail: auth.currentUser.email,
+      adminName,
+    });
+  }
 
-  await batch.commit();
   return slotId;
 }
 
@@ -1073,6 +1154,18 @@ export async function adminSaveSponsorBanner(params: {
   });
 
   await batch.commit();
+  if (auth.currentUser?.email === SUPER_ADMIN_EMAIL) {
+    await logAdminAuditAction({
+      category: 'MONETIZATION',
+      action: params.existingBanner ? 'UPDATE_SPONSOR_BANNER' : 'CREATE_SPONSOR_BANNER',
+      targetCollection: 'sponsor_banners',
+      targetId: bannerId,
+      targetLabel: name,
+      summary: `Saved sponsor banner "${name}" (${params.placement}, ${feeVal} ETB)`,
+      adminUid: params.adminUid,
+      adminEmail: auth.currentUser.email,
+    });
+  }
   return bannerId;
 }
 
