@@ -2,7 +2,8 @@ import React from 'react';
 import { translations } from '../utils/translations';
 import { BUSINESS_CONFIG } from '../data/initialData';
 import { LanguageCode } from '../types';
-import { ArrowRight, MapPin, CheckCircle2, Building2 } from 'lucide-react';
+import { ArrowRight, MapPin, CheckCircle2, Building2, ShoppingBag } from 'lucide-react';
+import heroKhatImg from '../assets/images/hero_hararghe_khat_1793212059551.jpg';
 
 interface HeroProps {
   lang: LanguageCode;
@@ -27,108 +28,121 @@ export const Hero: React.FC<HeroProps> = ({
       : BUSINESS_CONFIG.serviceAreaEn;
 
   return (
-    <section className="relative overflow-hidden bg-[#f4f1ea] border-b border-[#e6dfd1]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-16">
+    <section className="relative overflow-hidden bg-[#FAF8F2] border-b border-[#DFD9CA]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
-          {/* Left Column: Copy & Actions */}
+          {/* Left Column: Short Serif Headline & Actions */}
           <div className="lg:col-span-7 flex flex-col justify-center">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#143521] tracking-wider uppercase mb-3">
-              <span className="w-2 h-2 rounded-full bg-[#c2953e]"></span>
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#006B3F] tracking-wide mb-3">
               <span>{t.heroBadge}</span>
-              <span aria-hidden="true" className="text-[#a4b0a7]">·</span>
-              <span className="text-[#59665c] font-normal">{serviceArea}</span>
+              <span aria-hidden="true" className="text-[#8A6D1B]">·</span>
+              <span className="text-[#4B5750] font-normal">{serviceArea}</span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-tight text-[#143521] font-display leading-[1.15] mb-4 text-balance">
+            <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-bold tracking-tight text-[#1C211E] font-display leading-[1.15] mb-4 text-balance">
               {t.heroTitle}
             </h1>
 
-            <p className="text-sm sm:text-base lg:text-lg text-[#4f5c51] leading-relaxed mb-7 max-w-2xl">
+            <p className="text-sm sm:text-base text-[#4B5750] leading-relaxed mb-7 max-w-2xl">
               {t.heroSubtitle}
             </p>
 
-            {/* CTAs: B2C Retail, B2B Wholesale, Inquiry */}
+            {/* Primary CTAs: "Ajaja amma" & "Gosoota ilaali" + B2B route */}
             <div className="flex flex-wrap items-center gap-3 mb-8">
               <button
-                onClick={onExploreRetail}
-                className="flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#143521] hover:bg-[#0c2416] active:scale-[0.98] rounded-xl transition-all shadow-sm group whitespace-nowrap min-h-[44px]"
-              >
-                <span>{t.heroCtaRetail}</span>
-                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-              </button>
-
-              <button
-                onClick={onExploreWholesale}
-                className="flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#143521] bg-[#f7edd6] hover:bg-[#f0e0ba] border border-[#dfc383] active:scale-[0.98] rounded-xl transition-all shadow-xs whitespace-nowrap min-h-[44px]"
-              >
-                <Building2 className="w-4 h-4 text-[#9a6f1e]" />
-                <span>{t.heroCtaWholesale}</span>
-              </button>
-
-              <button
+                type="button"
                 onClick={onInquire}
-                className="flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#143521] bg-white hover:bg-[#f8f6f0] border border-[#d6cec0] active:scale-[0.98] rounded-xl transition-all shadow-xs whitespace-nowrap min-h-[44px]"
+                className="flex items-center gap-2 px-5 py-3 text-sm font-bold text-white bg-[#006B3F] hover:bg-[#005230] active:scale-[0.98] rounded-xl transition-all shadow-xs group whitespace-nowrap min-h-[44px]"
               >
-                <span>{t.heroCtaInquire}</span>
+                <ShoppingBag className="w-4 h-4 text-[#D4AF37]" />
+                <span>{t.heroCtaOrderNow}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onExploreRetail}
+                className="flex items-center gap-2 px-5 py-3 text-sm font-bold text-[#1C211E] bg-white hover:bg-[#F3EFE4] border border-[#D4AF37] active:scale-[0.98] rounded-xl transition-all shadow-xs group whitespace-nowrap min-h-[44px]"
+              >
+                <span>{t.heroCtaBrowse}</span>
+                <ArrowRight className="w-4 h-4 text-[#006B3F] transition-transform group-hover:translate-x-1" />
+              </button>
+
+              <button
+                type="button"
+                onClick={onExploreWholesale}
+                className="flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-semibold text-[#006B3F] bg-[#EDF6F0] hover:bg-[#DCEFE3] border border-[#BBDAC6] active:scale-[0.98] rounded-xl transition-all whitespace-nowrap min-h-[44px]"
+              >
+                <Building2 className="w-4 h-4 text-[#2E8B57]" />
+                <span>{t.navWholesale}</span>
               </button>
             </div>
 
             {/* Proof points */}
-            <div className="pt-5 border-t border-[#dfd7c7] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[#4a574d]">
+            <div className="pt-5 border-t border-[#DFD9CA] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[#37433B]">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#256338] shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-[#2E8B57] shrink-0" />
                 <span className="font-medium">{t.heroFeature1}</span>
               </div>
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#256338] shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-[#2E8B57] shrink-0" />
                 <span className="font-medium">{t.heroFeature2}</span>
               </div>
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#256338] shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-[#2E8B57] shrink-0" />
                 <span className="font-medium">{t.heroFeature3}</span>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Visual Card */}
+          {/* Right Column: Real Product Photo */}
           <div className="lg:col-span-5 relative flex items-center">
-            <div className="relative w-full h-full min-h-[300px] lg:min-h-[420px] rounded-2xl overflow-hidden shadow-md border border-[#dfd7c7] bg-[#e8e2d4]">
+            <div className="relative w-full h-full min-h-[260px] sm:min-h-[320px] lg:min-h-[400px] rounded-2xl overflow-hidden shadow-md border border-[#DFD9CA] bg-[#EDE8DC]">
               <img
-                src="/src/assets/images/hero_hararghe_khat_1793212059551.jpg"
+                src={heroKhatImg}
                 alt="Fresh Hararghe khat bundled in banana leaves"
                 className="w-full h-full object-cover object-center"
                 loading="eager"
+                fetchPriority="high"
+                decoding="async"
                 referrerPolicy="no-referrer"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent"></div>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
 
-              <div className="absolute top-4 right-4 flex items-center gap-2 bg-black/55 backdrop-blur-md p-1.5 rounded-xl border border-white/20 shadow-sm">
+              <div className="absolute top-3.5 right-3.5 flex items-center gap-2 bg-[#004D2D]/90 backdrop-blur-md p-1.5 rounded-xl border border-[#D4AF37]/50 shadow-sm">
                 <img
                   src="/assets/aistudio/1793998966054_cfa561e1.jpg"
                   alt="Tacoree Hararghe"
-                  className="w-9 h-9 rounded-lg object-cover border border-white/40"
+                  loading="eager"
+                  decoding="async"
+                  className="w-8 h-8 rounded-lg object-cover border border-white/40"
                   referrerPolicy="no-referrer"
                 />
                 <img
                   src="/assets/aistudio/f7f71e07d82ded56c375e768339eb271_2_c0ec3936.jpg"
                   alt="Liyyu Hararghe"
-                  className="w-9 h-9 rounded-lg object-cover border border-white/40"
+                  loading="eager"
+                  decoding="async"
+                  className="w-8 h-8 rounded-lg object-cover border border-white/40"
                   referrerPolicy="no-referrer"
                 />
-                <div className="px-2 text-[10px] text-white font-medium pr-1">
-                  <span className="block text-[#f0d494] font-bold">
-                    {lang === 'om' ? 'Harargee ➔ Finfinnee' : lang === 'am' ? 'ከሐረርጌ ወደ አዲስ አበባ' : 'Direct Hararghe'}
+                <div className="px-1.5 text-[10px] text-white font-medium">
+                  <span className="block text-[#E8C962] font-bold">
+                    {lang === 'om'
+                      ? 'Harargee ➔ Finfinnee'
+                      : lang === 'am'
+                      ? 'ከሐረርጌ ወደ አዲስ አበባ'
+                      : 'Hararghe ➔ Addis'}
                   </span>
-                  <span className="text-[9px] text-white/80">6 Firii + Tacoree Kg</span>
+                  <span className="text-[9px] text-white/85">6 Firii + Tacoree Kg</span>
                 </div>
               </div>
 
-              <div className="absolute bottom-4 left-4 right-4 text-white p-3.5 bg-black/55 backdrop-blur-md rounded-xl border border-white/20">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#f0d494] mb-0.5">
-                  <MapPin className="w-3.5 h-3.5" />
+              <div className="absolute bottom-3.5 left-3.5 right-3.5 text-white p-3.5 bg-black/65 backdrop-blur-md rounded-xl border border-white/15">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#E8C962] mb-0.5">
+                  <MapPin className="w-3.5 h-3.5 shrink-0" />
                   <span>{serviceArea}</span>
                 </div>
-                <p className="text-xs text-white/90">{t.freshnessGuarantee}</p>
+                <p className="text-xs text-white/95">{t.freshnessGuarantee}</p>
               </div>
             </div>
           </div>

@@ -465,9 +465,9 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
   return (
     <section className="py-6 sm:py-10 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8 pb-24 md:pb-12">
       {/* P2P Header Banner */}
-      <div className="bg-gradient-to-br from-[#143521] to-[#1e4b30] text-white rounded-3xl p-5 sm:p-8 shadow-sm space-y-4">
+      <div className="bg-gradient-to-br from-[#006B3F] to-[#1e4b30] text-white rounded-3xl p-5 sm:p-8 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/10 border border-white/15 text-[11px] font-bold text-[#f0d494]">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/10 border border-white/15 text-[11px] font-bold text-[#E8C962]">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>{t.p2pPlatformOnlyBadge}</span>
           </span>
@@ -481,12 +481,12 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                 }}
                 className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-bold transition-colors min-h-[40px] flex items-center gap-1.5"
               >
-                <MessageSquare className="w-3.5 h-3.5 text-[#f0d494]" />
+                <MessageSquare className="w-3.5 h-3.5 text-[#E8C962]" />
                 <span>
                   {lang === 'om' ? 'Chaatii P2P' : lang === 'am' ? 'P2P ውይይት' : 'My P2P Chats'} ({myChats.length})
                 </span>
                 {unreadChatsTotal > 0 && (
-                  <span className="px-1.5 py-0.5 rounded bg-[#f0d494] text-[#143521] text-[10px] font-mono-numbers">
+                  <span className="px-1.5 py-0.5 rounded bg-[#E8C962] text-[#006B3F] text-[10px] font-mono-numbers">
                     {unreadChatsTotal}
                   </span>
                 )}
@@ -495,7 +495,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
             <button
               type="button"
               onClick={onOpenPortal}
-              className="px-3.5 py-2 rounded-xl bg-[#f0d494] text-[#143521] text-xs font-bold hover:bg-[#e5c57f] transition-colors min-h-[40px]"
+              className="px-3.5 py-2 rounded-xl bg-[#E8C962] text-[#006B3F] text-xs font-bold hover:bg-[#e5c57f] transition-colors min-h-[40px]"
             >
               {lang === 'om'
                 ? 'Akka Gurguraa P2P Galmaa’i'
@@ -513,7 +513,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-[11px] text-[#f0d494] bg-black/20 rounded-xl px-3.5 py-2.5 border border-white/10">
+        <div className="flex items-center gap-2 text-[11px] text-[#E8C962] bg-black/20 rounded-xl px-3.5 py-2.5 border border-white/10">
           <Lock className="w-3.5 h-3.5 shrink-0" />
           <span>{t.p2pNoPhoneNotice}</span>
         </div>
@@ -523,7 +523,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
         <div
           className={`p-3.5 rounded-xl text-xs flex items-center gap-2 ${
             notice.type === 'success'
-              ? 'bg-[#ecf7ed] text-[#1e582e] border border-[#c4e4c8]'
+              ? 'bg-[#EDF6F0] text-[#006B3F] border border-[#BBDAC6]'
               : 'bg-[#fef2f2] text-[#991b1b] border border-[#fecaca]'
           }`}
         >
@@ -550,7 +550,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
       )}
 
       {/* Search & Unit Filters */}
-      <div className="bg-white rounded-2xl border border-[#ded7ca] p-3.5 sm:p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+      <div className="bg-white rounded-2xl border border-[#DFD9CA] p-3.5 sm:p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-[#6e7d72] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -564,7 +564,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                 ? 'የP2P ምርት፣ ቦታ ወይም ሻጭ ይፈልጉ...'
                 : 'Search P2P product, location, or seller...'
             }
-            className="w-full pl-9 pr-3 py-2 text-xs bg-[#faf9f6] border border-[#d6cec0] rounded-xl min-h-[42px]"
+            className="w-full pl-9 pr-3 py-2 text-xs bg-[#FAF8F2] border border-[#d6cec0] rounded-xl min-h-[42px]"
           />
         </div>
 
@@ -576,8 +576,8 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
               onClick={() => setUnitFilter(u)}
               className={`px-3 py-2 rounded-xl font-bold border min-h-[40px] capitalize ${
                 unitFilter === u
-                  ? 'bg-[#143521] text-white border-[#143521]'
-                  : 'bg-[#faf9f6] text-[#4a574d] border-[#d6cec0]'
+                  ? 'bg-[#006B3F] text-white border-[#006B3F]'
+                  : 'bg-[#FAF8F2] text-[#4a574d] border-[#d6cec0]'
               }`}
             >
               {u === 'all' ? (lang === 'om' ? 'Hunda' : lang === 'am' ? 'ሁሉም' : 'All Units') : u}
@@ -587,7 +587,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
             type="button"
             onClick={loadData}
             disabled={loading}
-            className="p-2 rounded-xl bg-[#f4f1ea] border border-[#d6cec0] text-[#143521] min-h-[40px] min-w-[40px] flex items-center justify-center"
+            className="p-2 rounded-xl bg-[#F3EFE4] border border-[#d6cec0] text-[#006B3F] min-h-[40px] min-w-[40px] flex items-center justify-center"
             aria-label="Refresh P2P Listings"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -598,7 +598,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
       {/* Approved Listings Grid */}
       {loading ? (
         <div className="py-16 text-center">
-          <div className="w-8 h-8 border-3 border-[#143521] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <div className="w-8 h-8 border-3 border-[#006B3F] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <p className="text-xs text-[#637267]">
             {lang === 'om'
               ? 'Tarree P2P fe’aa jira...'
@@ -608,9 +608,9 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
           </p>
         </div>
       ) : filteredListings.length === 0 ? (
-        <div className="p-10 bg-white rounded-2xl border border-[#ded7ca] text-center space-y-2">
+        <div className="p-10 bg-white rounded-2xl border border-[#DFD9CA] text-center space-y-2">
           <ShoppingBag className="w-8 h-8 text-[#9ca89e] mx-auto" />
-          <p className="text-sm font-bold text-[#143521]">
+          <p className="text-sm font-bold text-[#006B3F]">
             {lang === 'om'
               ? 'Ammatti oomishni P2P mirkanaa’e hin jiru.'
               : lang === 'am'
@@ -633,7 +633,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
             return (
               <div
                 key={item.id}
-                className="bg-white rounded-2xl border border-[#ded7ca] overflow-hidden shadow-xs flex flex-col justify-between"
+                className="bg-white rounded-2xl border border-[#DFD9CA] overflow-hidden shadow-xs flex flex-col justify-between"
               >
                 <div>
                   {/* Photo Header */}
@@ -641,7 +641,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                     <img
                       src={item.photos[0]}
                       alt={item.title}
-                      loading="lazy"
+                      loading="lazy" decoding="async"
                       className="w-full h-full object-cover"
                     />
                     {item.photos.length > 1 && (
@@ -649,7 +649,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                         +{item.photos.length - 1} photos
                       </span>
                     )}
-                    <span className="absolute top-2 left-2 px-2 py-1 rounded-lg bg-[#ecf7ed] text-[#1e582e] border border-[#c4e4c8] text-[10px] font-bold">
+                    <span className="absolute top-2 left-2 px-2 py-1 rounded-lg bg-[#EDF6F0] text-[#006B3F] border border-[#BBDAC6] text-[10px] font-bold">
                       Admin Approved Price
                     </span>
                   </div>
@@ -657,10 +657,10 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                   {/* Body */}
                   <div className="p-4 space-y-2.5 text-xs">
                     <div className="flex items-start justify-between gap-2">
-                      <h2 className="text-base font-bold text-[#143521] font-display leading-snug">
+                      <h2 className="text-base font-bold text-[#006B3F] font-display leading-snug">
                         {item.title}
                       </h2>
-                      <span className="px-2 py-0.5 rounded bg-[#f4f1ea] font-bold uppercase text-[10px] text-[#143521] shrink-0">
+                      <span className="px-2 py-0.5 rounded bg-[#F3EFE4] font-bold uppercase text-[10px] text-[#006B3F] shrink-0">
                         {item.unit}
                       </span>
                     </div>
@@ -670,12 +670,12 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                     )}
 
                     {/* Approved Price + Qty */}
-                    <div className="p-3 rounded-xl bg-[#faf9f6] border border-[#eee8db] flex items-center justify-between gap-2">
+                    <div className="p-3 rounded-xl bg-[#FAF8F2] border border-[#eee8db] flex items-center justify-between gap-2">
                       <div>
                         <span className="text-[10px] uppercase font-bold text-[#6e7d72] block">
                           {lang === 'om' ? 'Gatii Mirkanaa’e' : lang === 'am' ? 'የጸደቀ ዋጋ' : 'Approved Price'}
                         </span>
-                        <span className="text-lg font-bold font-mono-numbers text-[#143521]">
+                        <span className="text-lg font-bold font-mono-numbers text-[#006B3F]">
                           {item.approvedPrice!.toLocaleString('en-ET')} ETB
                           <span className="text-xs font-normal text-[#5d6a60]"> / {item.unit}</span>
                         </span>
@@ -684,7 +684,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                         <span className="text-[10px] uppercase font-bold text-[#6e7d72] block">
                           {lang === 'om' ? 'Hafe' : lang === 'am' ? 'ቀሪ ብዛት' : 'Available'}
                         </span>
-                        <span className="font-mono-numbers font-bold text-[#1e582e]">
+                        <span className="font-mono-numbers font-bold text-[#006B3F]">
                           {item.quantity} {item.unit}
                         </span>
                       </div>
@@ -693,11 +693,11 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                     {/* Seller & Location (NO direct phone!) */}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[#4a574d]">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <MapPin className="w-3.5 h-3.5 text-[#c2953e] shrink-0" />
+                        <MapPin className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
                         <span className="truncate font-semibold">{item.location}</span>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0 font-bold text-[#143521]">
-                        <Star className="w-3.5 h-3.5 text-[#c2953e] fill-[#c2953e]" />
+                      <div className="flex items-center gap-1 shrink-0 font-bold text-[#006B3F]">
+                        <Star className="w-3.5 h-3.5 text-[#D4AF37] fill-[#D4AF37]" />
                         <span>{sellerStats.count > 0 ? `${sellerStats.avg} (${sellerStats.count})` : 'New Seller'}</span>
                       </div>
                     </div>
@@ -708,9 +708,9 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                         onClick={() =>
                           setSellerModalTarget({ uid: item.sellerId, name: item.sellerName })
                         }
-                        className="truncate text-left hover:underline font-semibold text-[#1e582e]"
+                        className="truncate text-left hover:underline font-semibold text-[#006B3F]"
                       >
-                        Seller: <strong className="text-[#143521]">{item.sellerName}</strong> →
+                        Seller: <strong className="text-[#006B3F]">{item.sellerName}</strong> →
                       </button>
                       <span className="text-[10px] italic">Phone locked until order confirmation</span>
                     </div>
@@ -720,7 +720,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                 {/* Actions */}
                 <div className="p-4 pt-0 flex flex-wrap items-center gap-2">
                   {isOwnListing ? (
-                    <span className="flex-1 py-2.5 text-center text-xs font-bold rounded-xl bg-[#f4f1ea] text-[#5d6a60]">
+                    <span className="flex-1 py-2.5 text-center text-xs font-bold rounded-xl bg-[#F3EFE4] text-[#5d6a60]">
                       Your Listing
                     </span>
                   ) : item.quantity <= 0 ? (
@@ -731,7 +731,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                     <button
                       type="button"
                       onClick={onOpenPortal}
-                      className="flex-1 py-2.5 px-3 text-xs font-bold text-white bg-[#143521] hover:bg-[#0c2416] rounded-xl min-h-[44px]"
+                      className="flex-1 py-2.5 px-3 text-xs font-bold text-white bg-[#006B3F] hover:bg-[#005230] rounded-xl min-h-[44px]"
                     >
                       {lang === 'om'
                         ? 'Bituuf Seeni (Portal)'
@@ -744,7 +744,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                       <button
                         type="button"
                         onClick={() => handleOpenCheckout(item)}
-                        className="flex-1 py-2.5 px-3 text-xs font-bold text-white bg-[#143521] hover:bg-[#0c2416] rounded-xl min-h-[44px]"
+                        className="flex-1 py-2.5 px-3 text-xs font-bold text-white bg-[#006B3F] hover:bg-[#005230] rounded-xl min-h-[44px]"
                       >
                         {lang === 'om'
                           ? 'Ajaja & Kaffaltii Escrow'
@@ -756,9 +756,9 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                         type="button"
                         disabled={busy}
                         onClick={() => handleOpenChatWithSeller(item)}
-                        className="py-2.5 px-3 text-xs font-bold text-[#143521] bg-[#fdf8ec] hover:bg-[#f7ecd2] border border-[#e5c987] rounded-xl min-h-[44px] flex items-center gap-1.5"
+                        className="py-2.5 px-3 text-xs font-bold text-[#006B3F] bg-[#FCF7E8] hover:bg-[#f7ecd2] border border-[#D4AF37] rounded-xl min-h-[44px] flex items-center gap-1.5"
                       >
-                        <MessageSquare className="w-3.5 h-3.5 text-[#9a6f1e]" />
+                        <MessageSquare className="w-3.5 h-3.5 text-[#8A6D1B]" />
                         <span>{t.chatSellerBtn}</span>
                       </button>
                     </>
@@ -789,11 +789,11 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
 
       {/* Buyer's Own P2P Orders & Escrow Tracker */}
       {firebaseUser && isAccountActive && (
-        <div className="bg-white rounded-2xl border border-[#ded7ca] p-5 sm:p-6 space-y-4">
+        <div className="bg-white rounded-2xl border border-[#DFD9CA] p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-bold text-[#143521] font-display flex items-center gap-2">
-                <Package className="w-5 h-5 text-[#256338]" />
+              <h2 className="text-lg font-bold text-[#006B3F] font-display flex items-center gap-2">
+                <Package className="w-5 h-5 text-[#2E8B57]" />
                 <span>
                   {lang === 'om'
                     ? `Ajajoota P2P fi Escrow Keetii (${myOrders.length})`
@@ -835,14 +835,14 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                 return (
                   <div
                     key={ord.id}
-                    className="p-4 rounded-xl bg-[#faf9f6] border border-[#e6dfd1] text-xs space-y-3"
+                    className="p-4 rounded-xl bg-[#FAF8F2] border border-[#e6dfd1] text-xs space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono-numbers font-bold text-sm text-[#143521]">
+                        <span className="font-mono-numbers font-bold text-sm text-[#006B3F]">
                           {ord.orderCode}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-[#ecf7ed] text-[#1e582e] font-bold text-[11px]">
+                        <span className="px-2 py-0.5 rounded bg-[#EDF6F0] text-[#006B3F] font-bold text-[11px]">
                           {getP2PStatusLabel(ord.status, lang)}
                         </span>
                         {escrow && (
@@ -851,7 +851,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                           </span>
                         )}
                       </div>
-                      <span className="font-mono-numbers font-bold text-sm text-[#143521]">
+                      <span className="font-mono-numbers font-bold text-sm text-[#006B3F]">
                         {ord.totalAmount.toLocaleString('en-ET')} ETB
                       </span>
                     </div>
@@ -859,12 +859,12 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[#4a574d]">
                       <div>
                         Item:{' '}
-                        <strong className="text-[#143521]">
+                        <strong className="text-[#006B3F]">
                           {ord.productTitle} ({ord.quantity} {ord.unit})
                         </strong>
                       </div>
                       <div>
-                        Seller: <strong className="text-[#143521]">{ord.sellerName}</strong>
+                        Seller: <strong className="text-[#006B3F]">{ord.sellerName}</strong>
                       </div>
                       <div>
                         Location: <strong>{ord.location}</strong>
@@ -873,7 +873,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
 
                     {/* Phone visibility strictly gated by order confirmation */}
                     {isConfirmedOrLater && contact ? (
-                      <div className="p-2.5 rounded-lg bg-[#ecf7ed] border border-[#c4e4c8] text-[#1e582e] flex flex-wrap items-center justify-between gap-2">
+                      <div className="p-2.5 rounded-lg bg-[#EDF6F0] border border-[#BBDAC6] text-[#006B3F] flex flex-wrap items-center justify-between gap-2">
                         <span>
                           <strong>Confirmed Seller Contact:</strong>{' '}
                           <span className="font-mono-numbers">
@@ -884,7 +884,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                       </div>
                     ) : (
                       <div className="p-2.5 rounded-lg bg-white border border-[#e6dfd1] text-[#6e7d72] flex items-center gap-2">
-                        <Lock className="w-3.5 h-3.5 text-[#c2953e] shrink-0" />
+                        <Lock className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
                         <span>
                           Direct phone numbers remain hidden until Super Admin confirms your escrow payment.
                         </span>
@@ -897,7 +897,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                           type="button"
                           disabled={busy}
                           onClick={() => handleConfirmDelivery(ord, escrow)}
-                          className="px-4 py-2 bg-[#143521] hover:bg-[#0c2416] text-white font-bold rounded-xl min-h-[40px]"
+                          className="px-4 py-2 bg-[#006B3F] hover:bg-[#005230] text-white font-bold rounded-xl min-h-[40px]"
                         >
                           {lang === 'om'
                             ? 'Meeshaan Na Gaheera (Mirkaneessi)'
@@ -916,7 +916,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                               setRatingScore(5);
                               setRatingComment('');
                             }}
-                            className="px-3.5 py-2 bg-[#fdf8ec] border border-[#e5c987] text-[#9a6f1e] font-bold rounded-xl flex items-center gap-1.5 min-h-[40px]"
+                            className="px-3.5 py-2 bg-[#FCF7E8] border border-[#D4AF37] text-[#8A6D1B] font-bold rounded-xl flex items-center gap-1.5 min-h-[40px]"
                           >
                             <Star className="w-3.5 h-3.5" />
                             <span>
@@ -930,7 +930,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                         )}
 
                       {ord.ratedByBuyer && (
-                        <span className="px-2.5 py-1 rounded bg-[#ecf7ed] text-[#1e582e] font-bold">
+                        <span className="px-2.5 py-1 rounded bg-[#EDF6F0] text-[#006B3F] font-bold">
                           ✓ Seller Rated
                         </span>
                       )}
@@ -974,15 +974,15 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
           >
             <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#eee8db]">
               <div>
-                <span className="text-[10px] font-bold uppercase text-[#c2953e]">
+                <span className="text-[10px] font-bold uppercase text-[#8A6D1B]">
                   On-Platform Escrow Checkout
                 </span>
-                <h2 className="text-lg font-bold text-[#143521] font-display">
+                <h2 className="text-lg font-bold text-[#006B3F] font-display">
                   {checkoutListing.title}
                 </h2>
                 <p className="text-xs text-[#637267]">
                   Seller: {checkoutListing.sellerName} · Approved Price:{' '}
-                  <strong className="font-mono-numbers text-[#143521]">
+                  <strong className="font-mono-numbers text-[#006B3F]">
                     {checkoutListing.approvedPrice?.toLocaleString('en-ET')} ETB/{checkoutListing.unit}
                   </strong>
                 </p>
@@ -993,7 +993,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                   setCheckoutListing(null);
                   setPendingDealChat(null);
                 }}
-                className="p-2 rounded-full bg-[#f4f1ea] text-[#143521]"
+                className="p-2 rounded-full bg-[#F3EFE4] text-[#006B3F]"
                 aria-label="Close checkout"
               >
                 <X className="w-4 h-4" />
@@ -1003,7 +1003,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
             <form onSubmit={handlePlaceEscrowOrder} className="space-y-3.5 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-[#143521] mb-1">
+                  <label className="block font-semibold text-[#006B3F] mb-1">
                     Quantity ({checkoutListing.unit}) *
                   </label>
                   <input
@@ -1014,12 +1014,12 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                     required
                     value={orderQty}
                     onChange={(e) => setOrderQty(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl font-mono-numbers"
+                    className="w-full px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl font-mono-numbers"
                   />
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#ecf7ed] border border-[#c4e4c8] flex flex-col justify-center">
-                  <span className="text-[10px] font-bold uppercase text-[#1e582e]">Escrow Total</span>
-                  <span className="text-base font-bold font-mono-numbers text-[#143521]">
+                <div className="p-2.5 rounded-xl bg-[#EDF6F0] border border-[#BBDAC6] flex flex-col justify-center">
+                  <span className="text-[10px] font-bold uppercase text-[#006B3F]">Escrow Total</span>
+                  <span className="text-base font-bold font-mono-numbers text-[#006B3F]">
                     {(
                       (Number(orderQty) || 0) * Number(checkoutListing.approvedPrice || 0)
                     ).toLocaleString('en-ET')}{' '}
@@ -1030,7 +1030,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-[#143521] mb-1">
+                  <label className="block font-semibold text-[#006B3F] mb-1">
                     Your Phone (Hidden until confirmed) *
                   </label>
                   <input
@@ -1039,23 +1039,23 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                     value={buyerPhone}
                     onChange={(e) => setBuyerPhone(e.target.value)}
                     placeholder="09..."
-                    className="w-full px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl font-mono-numbers"
+                    className="w-full px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl font-mono-numbers"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#143521] mb-1">Delivery Area *</label>
+                  <label className="block font-semibold text-[#006B3F] mb-1">Delivery Area *</label>
                   <input
                     type="text"
                     required
                     value={deliveryLocation}
                     onChange={(e) => setDeliveryLocation(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl"
+                    className="w-full px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-[#143521] mb-1">
+                <label className="block font-semibold text-[#006B3F] mb-1">
                   Exact Landmark / Drop-off Address *
                 </label>
                 <input
@@ -1064,24 +1064,24 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                   value={deliveryAddress}
                   onChange={(e) => setDeliveryAddress(e.target.value)}
                   placeholder="Subcity / street / landmark"
-                  className="w-full px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl"
+                  className="w-full px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl"
                 />
               </div>
 
               {/* Platform Escrow Account Box */}
-              <div className="p-3 rounded-xl bg-[#fdf8ec] border border-[#e5c987] flex items-center justify-between gap-2">
+              <div className="p-3 rounded-xl bg-[#FCF7E8] border border-[#D4AF37] flex items-center justify-between gap-2">
                 <div>
-                  <div className="text-[10px] font-bold uppercase text-[#9a6f1e]">
+                  <div className="text-[10px] font-bold uppercase text-[#8A6D1B]">
                     Pay Into Platform Escrow Account:
                   </div>
-                  <div className="text-sm font-bold font-mono-numbers text-[#143521]">
+                  <div className="text-sm font-bold font-mono-numbers text-[#006B3F]">
                     Telebirr {regSettings.telebirrNumber} · {regSettings.telebirrAccountName}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={copyTelebirrNumber}
-                  className="px-3 py-1.5 bg-[#143521] text-white rounded-lg font-bold flex items-center gap-1 shrink-0"
+                  className="px-3 py-1.5 bg-[#006B3F] text-white rounded-lg font-bold flex items-center gap-1 shrink-0"
                 >
                   {copiedTelebirr ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedTelebirr ? t.copiedText : 'Copy'}</span>
@@ -1090,11 +1090,11 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block font-semibold text-[#143521] mb-1">Method *</label>
+                  <label className="block font-semibold text-[#006B3F] mb-1">Method *</label>
                   <select
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value as 'telebirr' | 'cbe' | 'bank_transfer')}
-                    className="w-full px-2.5 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl"
+                    className="w-full px-2.5 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl"
                   >
                     <option value="telebirr">Telebirr</option>
                     <option value="cbe">CBE</option>
@@ -1102,32 +1102,32 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#143521] mb-1">Transaction ID *</label>
+                  <label className="block font-semibold text-[#006B3F] mb-1">Transaction ID *</label>
                   <input
                     type="text"
                     required
                     value={buyerTxId}
                     onChange={(e) => setBuyerTxId(e.target.value)}
                     placeholder="e.g. TXN12345"
-                    className="w-full px-2.5 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl font-mono-numbers uppercase"
+                    className="w-full px-2.5 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl font-mono-numbers uppercase"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#143521] mb-1">Payment Time *</label>
+                  <label className="block font-semibold text-[#006B3F] mb-1">Payment Time *</label>
                   <input
                     type="datetime-local"
                     required
                     value={buyerPaymentDate}
                     onChange={(e) => setBuyerPaymentDate(e.target.value)}
-                    className="w-full px-2 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl font-mono-numbers"
+                    className="w-full px-2 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl font-mono-numbers"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="flex items-center justify-between gap-2 p-3 bg-[#faf9f6] border border-dashed border-[#c2953e] rounded-xl cursor-pointer">
-                  <span className="flex items-center gap-2 font-semibold text-[#143521] truncate">
-                    <Upload className="w-4 h-4 text-[#9a6f1e] shrink-0" />
+                <label className="flex items-center justify-between gap-2 p-3 bg-[#FAF8F2] border border-dashed border-[#D4AF37] rounded-xl cursor-pointer">
+                  <span className="flex items-center gap-2 font-semibold text-[#006B3F] truncate">
+                    <Upload className="w-4 h-4 text-[#8A6D1B] shrink-0" />
                     <span className="truncate">
                       {proofFile
                         ? `${proofFile.name} (${(proofFile.size / 1024).toFixed(0)} KB)`
@@ -1151,20 +1151,20 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-[#143521] mb-1">Delivery Notes</label>
+                <label className="block font-semibold text-[#006B3F] mb-1">Delivery Notes</label>
                 <input
                   type="text"
                   value={deliveryNotes}
                   onChange={(e) => setDeliveryNotes(e.target.value)}
                   placeholder="Optional time/dropoff instructions"
-                  className="w-full px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl"
+                  className="w-full px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full py-3 bg-[#143521] hover:bg-[#0c2416] text-white font-bold rounded-xl min-h-[44px] disabled:opacity-50"
+                className="w-full py-3 bg-[#006B3F] hover:bg-[#005230] text-white font-bold rounded-xl min-h-[44px] disabled:opacity-50"
               >
                 {busy ? 'Submitting...' : 'Submit P2P Escrow Order'}
               </button>
@@ -1184,20 +1184,20 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#143521] font-display">
+              <h3 className="text-base font-bold text-[#006B3F] font-display">
                 Rate {ratingTargetOrder.sellerName}
               </h3>
               <button
                 type="button"
                 onClick={() => setRatingTargetOrder(null)}
-                className="p-1.5 rounded-full bg-[#f4f1ea]"
+                className="p-1.5 rounded-full bg-[#F3EFE4]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleSubmitRating} className="space-y-3 text-xs">
               <div>
-                <label className="block font-semibold text-[#143521] mb-1.5">Star Rating *</label>
+                <label className="block font-semibold text-[#006B3F] mb-1.5">Star Rating *</label>
                 <div className="flex items-center gap-2">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <button
@@ -1206,29 +1206,29 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                       onClick={() => setRatingScore(star)}
                       className={`p-2 rounded-xl border ${
                         ratingScore >= star
-                          ? 'bg-[#fdf8ec] border-[#c2953e] text-[#c2953e]'
-                          : 'bg-[#faf9f6] border-[#d6cec0] text-[#9ca89e]'
+                          ? 'bg-[#FCF7E8] border-[#D4AF37] text-[#D4AF37]'
+                          : 'bg-[#FAF8F2] border-[#d6cec0] text-[#9ca89e]'
                       }`}
                     >
-                      <Star className={`w-5 h-5 ${ratingScore >= star ? 'fill-[#c2953e]' : ''}`} />
+                      <Star className={`w-5 h-5 ${ratingScore >= star ? 'fill-[#D4AF37]' : ''}`} />
                     </button>
                   ))}
                 </div>
               </div>
               <div>
-                <label className="block font-semibold text-[#143521] mb-1">Review Comment</label>
+                <label className="block font-semibold text-[#006B3F] mb-1">Review Comment</label>
                 <textarea
                   rows={3}
                   value={ratingComment}
                   onChange={(e) => setRatingComment(e.target.value)}
                   placeholder="Share product quality & delivery experience..."
-                  className="w-full px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl"
+                  className="w-full px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl"
                 />
               </div>
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full py-2.5 bg-[#143521] text-white font-bold rounded-xl min-h-[42px]"
+                className="w-full py-2.5 bg-[#006B3F] text-white font-bold rounded-xl min-h-[42px]"
               >
                 {busy ? 'Saving...' : 'Submit Rating'}
               </button>
@@ -1254,14 +1254,14 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
               <button
                 type="button"
                 onClick={() => setReportTarget(null)}
-                className="p-1.5 rounded-full bg-[#f4f1ea]"
+                className="p-1.5 rounded-full bg-[#F3EFE4]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleSubmitReport} className="space-y-3 text-xs">
               <div>
-                <label className="block font-semibold text-[#143521] mb-1">
+                <label className="block font-semibold text-[#006B3F] mb-1">
                   Reason for reporting to Super Admin *
                 </label>
                 <textarea
@@ -1270,7 +1270,7 @@ export const P2PMarketplacePage: React.FC<P2PMarketplacePageProps> = ({
                   value={reportReason}
                   onChange={(e) => setReportReason(e.target.value)}
                   placeholder="Describe misleading photo, quality issue, off-platform contact attempt, or non-delivery..."
-                  className="w-full px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl"
+                  className="w-full px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl"
                 />
               </div>
               <button

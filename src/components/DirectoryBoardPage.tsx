@@ -391,9 +391,9 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
   return (
     <section className="py-6 sm:py-10 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8 pb-24 md:pb-12">
       {/* Page Hero Header */}
-      <div className="bg-gradient-to-br from-[#143521] to-[#1e4b30] text-white rounded-3xl p-5 sm:p-8 shadow-sm space-y-3">
+      <div className="bg-gradient-to-br from-[#006B3F] to-[#1e4b30] text-white rounded-3xl p-5 sm:p-8 shadow-sm space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/10 border border-white/15 text-[11px] font-bold text-[#f0d494]">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/10 border border-white/15 text-[11px] font-bold text-[#E8C962]">
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>Basmati (KG) & Fresh Hararghe (Firii / KG)</span>
           </span>
@@ -415,7 +415,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
           {t.dailyPriceBoardSubtitle}
         </p>
 
-        <div className="flex items-center gap-2 text-[11px] text-[#f0d494] bg-black/20 rounded-xl px-3.5 py-2.5 border border-white/10">
+        <div className="flex items-center gap-2 text-[11px] text-[#E8C962] bg-black/20 rounded-xl px-3.5 py-2.5 border border-white/10">
           <Lock className="w-3.5 h-3.5 shrink-0" />
           <span>{t.contactViaCoinsNotice}</span>
         </div>
@@ -427,7 +427,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
         <div
           className={`p-3.5 rounded-xl text-xs flex items-center gap-2 ${
             notice.type === 'success'
-              ? 'bg-[#ecf7ed] text-[#1e582e] border border-[#c4e4c8]'
+              ? 'bg-[#EDF6F0] text-[#006B3F] border border-[#BBDAC6]'
               : 'bg-[#fef2f2] text-[#991b1b] border border-[#fecaca]'
           }`}
         >
@@ -452,12 +452,12 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
       {/* ===================================================================== */}
       {/* 1. DAILY PRICE BOARD ("Gatii guyyaa") - NEVER LABELED "LIVE"          */}
       {/* ===================================================================== */}
-      <div className="bg-white rounded-3xl border border-[#ded7ca] p-4 sm:p-6 space-y-4 shadow-xs">
+      <div className="bg-white rounded-3xl border border-[#DFD9CA] p-4 sm:p-6 space-y-4 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#eee8db]">
           <div>
             <div className="flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-[#c2953e]" />
-              <h2 className="text-lg sm:text-xl font-bold text-[#143521] font-display">
+              <TrendingUp className="w-4 h-4 text-[#D4AF37]" />
+              <h2 className="text-lg sm:text-xl font-bold text-[#006B3F] font-display">
                 {t.dailyPriceBoardTitle}
               </h2>
             </div>
@@ -466,8 +466,8 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {lastBoardUpdateDate && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#faf9f6] border border-[#ded7ca] font-mono-numbers text-[#143521] font-semibold">
-                <Calendar className="w-3.5 h-3.5 text-[#c2953e]" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF8F2] border border-[#DFD9CA] font-mono-numbers text-[#006B3F] font-semibold">
+                <Calendar className="w-3.5 h-3.5 text-[#D4AF37]" />
                 <span>
                   {t.lastUpdatedLabel}: {lastBoardUpdateDate}
                 </span>
@@ -483,7 +483,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
             onChange={(e) =>
               setBoardCategoryFilter(e.target.value as 'all' | 'fresh' | 'basmati')
             }
-            className="px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl font-semibold min-h-[40px]"
+            className="px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl font-semibold min-h-[40px]"
           >
             <option value="all">
               {lang === 'om' ? 'Hunda (Basmati + Fresh)' : lang === 'am' ? 'ሁሉም (Basmati + Fresh)' : 'All Lines (Basmati + Fresh)'}
@@ -495,7 +495,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
           <select
             value={boardMarketFilter}
             onChange={(e) => setBoardMarketFilter(e.target.value)}
-            className="px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl font-semibold min-h-[40px]"
+            className="px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl font-semibold min-h-[40px]"
           >
             <option value="all">
               {lang === 'om' ? 'Gabaa Hunda' : lang === 'am' ? 'ሁሉም ገበያዎች' : 'All Markets'}
@@ -511,8 +511,8 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
         {loading ? (
           <div className="py-10 text-center text-xs text-[#637267]">Loading Gatii guyyaa...</div>
         ) : filteredBoard.length === 0 ? (
-          <div className="p-8 rounded-2xl bg-[#faf9f6] border border-[#eee8db] text-center space-y-1">
-            <div className="text-sm font-bold text-[#143521]">{t.noPriceRecordedLabel}</div>
+          <div className="p-8 rounded-2xl bg-[#FAF8F2] border border-[#eee8db] text-center space-y-1">
+            <div className="text-sm font-bold text-[#006B3F]">{t.noPriceRecordedLabel}</div>
             <p className="text-xs text-[#637267]">
               {lang === 'om'
                 ? 'Gatiin wabii guyyaa kanaaf Admin’n galmaa’e ammaaf hin jiru.'
@@ -535,17 +535,17 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
               </thead>
               <tbody className="divide-y divide-[#eee8db]">
                 {filteredBoard.map((entry) => (
-                  <tr key={entry.id} className="hover:bg-[#fcfbf9]">
-                    <td className="py-2.5 px-3.5 font-bold text-[#143521]">
+                  <tr key={entry.id} className="hover:bg-[#FAF8F2]">
+                    <td className="py-2.5 px-3.5 font-bold text-[#006B3F]">
                       {entry.productName}{' '}
                       <span className="text-[10px] font-semibold uppercase text-[#6e7d72]">
                         ({entry.salesUnit})
                       </span>
                     </td>
-                    <td className="py-2.5 px-3.5 font-semibold text-[#256338]">
+                    <td className="py-2.5 px-3.5 font-semibold text-[#2E8B57]">
                       {entry.marketName}
                     </td>
-                    <td className="py-2.5 px-3.5 font-mono-numbers font-bold text-[#143521] tabular-nums whitespace-nowrap">
+                    <td className="py-2.5 px-3.5 font-mono-numbers font-bold text-[#006B3F] tabular-nums whitespace-nowrap">
                       {entry.referencePriceETB.toLocaleString('en-ET')} ETB/{entry.salesUnit}
                     </td>
                     <td className="py-2.5 px-3.5 font-mono-numbers text-[#5d6a60] whitespace-nowrap">
@@ -565,12 +565,12 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
       {/* ===================================================================== */}
       {/* 2. 30-DAY ADMIN-APPROVED SUPPLIER PRICE CHART (SVG FOR 3G SPEED)      */}
       {/* ===================================================================== */}
-      <div className="bg-white rounded-3xl border border-[#ded7ca] p-4 sm:p-6 space-y-4 shadow-xs">
+      <div className="bg-white rounded-3xl border border-[#DFD9CA] p-4 sm:p-6 space-y-4 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-[#eee8db]">
           <div>
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-[#256338]" />
-              <h2 className="text-lg sm:text-xl font-bold text-[#143521] font-display">
+              <BarChart3 className="w-4 h-4 text-[#2E8B57]" />
+              <h2 className="text-lg sm:text-xl font-bold text-[#006B3F] font-display">
                 {t.chart30DaysTitle}
               </h2>
             </div>
@@ -583,7 +583,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
             <select
               value={chartProductId}
               onChange={(e) => setChartProductId(e.target.value)}
-              className="px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl font-semibold min-h-[40px]"
+              className="px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl font-semibold min-h-[40px]"
             >
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -601,8 +601,8 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                     onClick={() => setChartTier(tier)}
                     className={`px-3 py-2 font-bold min-h-[40px] ${
                       chartTier === tier
-                        ? 'bg-[#143521] text-white'
-                        : 'bg-[#faf9f6] text-[#4a574d]'
+                        ? 'bg-[#006B3F] text-white'
+                        : 'bg-[#FAF8F2] text-[#4a574d]'
                     }`}
                   >
                     {tier === 'retail' ? 'B2C' : 'B2B'}
@@ -614,8 +614,8 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
         </div>
 
         {!chartStats ? (
-          <div className="p-8 rounded-2xl bg-[#faf9f6] border border-[#eee8db] text-center space-y-1">
-            <div className="text-sm font-bold text-[#143521]">{t.noPriceRecordedLabel}</div>
+          <div className="p-8 rounded-2xl bg-[#FAF8F2] border border-[#eee8db] text-center space-y-1">
+            <div className="text-sm font-bold text-[#006B3F]">{t.noPriceRecordedLabel}</div>
             <p className="text-xs text-[#637267]">
               No Admin-approved supplier prices were logged for this grade in the last 30 days.
             </p>
@@ -625,7 +625,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
             <div className="w-full overflow-x-auto">
               <svg
                 viewBox={`0 0 ${chartStats.width} ${chartStats.height}`}
-                className="w-full min-w-[300px] max-h-56 bg-[#faf9f6] rounded-2xl border border-[#eee8db]"
+                className="w-full min-w-[300px] max-h-56 bg-[#FAF8F2] rounded-2xl border border-[#eee8db]"
                 role="img"
                 aria-label="30-day approved supplier price chart"
               >
@@ -662,7 +662,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                 {chartStats.coords.length > 1 && (
                   <polyline
                     fill="none"
-                    stroke="#143521"
+                    stroke="#006B3F"
                     strokeWidth="2.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -676,8 +676,8 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                       cx={pt.x}
                       cy={pt.y}
                       r="5"
-                      fill="#c2953e"
-                      stroke="#143521"
+                      fill="#D4AF37"
+                      stroke="#006B3F"
                       strokeWidth="1.5"
                     />
                     <text
@@ -686,7 +686,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                       textAnchor="middle"
                       fontSize="10"
                       fontWeight="bold"
-                      fill="#143521"
+                      fill="#006B3F"
                       fontFamily="monospace"
                     >
                       {pt.val}
@@ -713,11 +713,11 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
       {/* 3. UNIFIED DIRECTORY FILTERS (BASMATI + FRESH)                        */}
       {/* ===================================================================== */}
       <div className="space-y-4">
-        <div className="bg-white rounded-3xl border border-[#ded7ca] p-4 sm:p-5 space-y-4 shadow-xs">
+        <div className="bg-white rounded-3xl border border-[#DFD9CA] p-4 sm:p-5 space-y-4 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-[#143521]" />
-              <h2 className="text-lg font-bold text-[#143521] font-display">
+              <Filter className="w-4 h-4 text-[#006B3F]" />
+              <h2 className="text-lg font-bold text-[#006B3F] font-display">
                 {t.navDirectory} ({directoryRows.length})
               </h2>
             </div>
@@ -736,7 +736,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                   sortBy: 'newest',
                 })
               }
-              className="text-xs font-bold text-[#256338] hover:underline"
+              className="text-xs font-bold text-[#2E8B57] hover:underline"
             >
               Reset Filters
             </button>
@@ -744,7 +744,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
             <div>
-              <label className="block font-semibold text-[#143521] mb-1">Line</label>
+              <label className="block font-semibold text-[#006B3F] mb-1">Line</label>
               <select
                 value={filters.category}
                 onChange={(e) =>
@@ -754,7 +754,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                     productId: 'all',
                   }))
                 }
-                className="w-full px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl min-h-[40px]"
+                className="w-full px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl min-h-[40px]"
               >
                 <option value="all">All (Fresh + Basmati)</option>
                 <option value="basmati">Basmati Dried (KG)</option>
@@ -763,13 +763,13 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-[#143521] mb-1">
+              <label className="block font-semibold text-[#006B3F] mb-1">
                 Product / Grade
               </label>
               <select
                 value={filters.productId}
                 onChange={(e) => setFilters((f) => ({ ...f, productId: e.target.value }))}
-                className="w-full px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl min-h-[40px]"
+                className="w-full px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl min-h-[40px]"
               >
                 <option value="all">All Products & Grades</option>
                 {products
@@ -787,13 +787,13 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-[#143521] mb-1">
+              <label className="block font-semibold text-[#006B3F] mb-1">
                 Location / Town
               </label>
               <select
                 value={filters.town}
                 onChange={(e) => setFilters((f) => ({ ...f, town: e.target.value }))}
-                className="w-full px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl min-h-[40px]"
+                className="w-full px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl min-h-[40px]"
               >
                 <option value="all">All Locations</option>
                 {availableTowns.map((tw) => (
@@ -805,7 +805,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-[#143521] mb-1">Sort By</label>
+              <label className="block font-semibold text-[#006B3F] mb-1">Sort By</label>
               <select
                 value={filters.sortBy}
                 onChange={(e) =>
@@ -814,7 +814,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                     sortBy: e.target.value as MarketplaceDirectoryFilters['sortBy'],
                   }))
                 }
-                className="w-full px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl min-h-[40px]"
+                className="w-full px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl min-h-[40px]"
               >
                 <option value="newest">Newest</option>
                 <option value="price_asc">Price: Low to High</option>
@@ -825,7 +825,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs items-end">
             <div>
-              <label className="block font-semibold text-[#143521] mb-1">
+              <label className="block font-semibold text-[#006B3F] mb-1">
                 Min Available Qty (KG / firii)
               </label>
               <input
@@ -834,12 +834,12 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                 value={filters.minQty}
                 onChange={(e) => setFilters((f) => ({ ...f, minQty: e.target.value }))}
                 placeholder="e.g. 5"
-                className="w-full px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl font-mono-numbers min-h-[40px]"
+                className="w-full px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl font-mono-numbers min-h-[40px]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-[#143521] mb-1">
+              <label className="block font-semibold text-[#006B3F] mb-1">
                 Min Price (ETB, Approved)
               </label>
               <input
@@ -848,12 +848,12 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                 value={filters.minPriceETB}
                 onChange={(e) => setFilters((f) => ({ ...f, minPriceETB: e.target.value }))}
                 placeholder="Min ETB"
-                className="w-full px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl font-mono-numbers min-h-[40px]"
+                className="w-full px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl font-mono-numbers min-h-[40px]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-[#143521] mb-1">
+              <label className="block font-semibold text-[#006B3F] mb-1">
                 Max Price (ETB, Approved)
               </label>
               <input
@@ -862,20 +862,20 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                 value={filters.maxPriceETB}
                 onChange={(e) => setFilters((f) => ({ ...f, maxPriceETB: e.target.value }))}
                 placeholder="Max ETB"
-                className="w-full px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl font-mono-numbers min-h-[40px]"
+                className="w-full px-3 py-2 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl font-mono-numbers min-h-[40px]"
               />
             </div>
 
-            <label className="flex items-center gap-2 p-2.5 bg-[#faf9f6] border border-[#d6cec0] rounded-xl cursor-pointer min-h-[40px]">
+            <label className="flex items-center gap-2 p-2.5 bg-[#FAF8F2] border border-[#d6cec0] rounded-xl cursor-pointer min-h-[40px]">
               <input
                 type="checkbox"
                 checked={filters.verifiedOnly}
                 onChange={(e) =>
                   setFilters((f) => ({ ...f, verifiedOnly: e.target.checked }))
                 }
-                className="w-4 h-4 text-[#143521] rounded"
+                className="w-4 h-4 text-[#006B3F] rounded"
               />
-              <span className="font-bold text-[#143521]">{t.verifiedOnlyFilter}</span>
+              <span className="font-bold text-[#006B3F]">{t.verifiedOnlyFilter}</span>
             </label>
           </div>
         </div>
@@ -884,9 +884,9 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
         {loading ? (
           <div className="py-12 text-center text-xs text-[#637267]">Loading directory...</div>
         ) : directoryRows.length === 0 ? (
-          <div className="p-10 bg-white rounded-3xl border border-[#ded7ca] text-center space-y-2">
+          <div className="p-10 bg-white rounded-3xl border border-[#DFD9CA] text-center space-y-2">
             <ShoppingBag className="w-8 h-8 text-[#9ca89e] mx-auto" />
-            <div className="text-sm font-bold text-[#143521]">
+            <div className="text-sm font-bold text-[#006B3F]">
               {lang === 'om'
                 ? 'Bu’aan filannoo kanaaf hin argamne.'
                 : lang === 'am'
@@ -901,29 +901,29 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
               return (
                 <article
                   key={row.key}
-                  className="bg-white rounded-2xl border border-[#ded7ca] overflow-hidden shadow-xs flex flex-col justify-between"
+                  className="bg-white rounded-2xl border border-[#DFD9CA] overflow-hidden shadow-xs flex flex-col justify-between"
                 >
                   <div>
                     <div className="relative h-44 bg-[#f1ede4]">
                       <img
                         src={row.product.image_url}
                         alt={row.product.name}
-                        loading="lazy"
+                        loading="lazy" decoding="async"
                         className="w-full h-full object-cover"
                         referrerPolicy="no-referrer"
                       />
                       <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
-                        <span className="px-2 py-0.5 rounded-lg bg-[#143521]/90 text-white text-[10px] font-bold uppercase">
+                        <span className="px-2 py-0.5 rounded-lg bg-[#006B3F]/90 text-white text-[10px] font-bold uppercase">
                           {row.product.category === 'basmati' ? 'Basmati · KG' : `Fresh · ${row.product.salesUnit}`}
                         </span>
                         {isVerified && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#ecf7ed] border border-[#b8dfc0] text-[#1e582e] text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#EDF6F0] border border-[#b8dfc0] text-[#006B3F] text-[10px] font-bold">
                             <CheckCircle2 className="w-3 h-3" />
                             <span>{t.verifiedBadgeLabel}</span>
                           </span>
                         )}
                         {row.isPremiumPriority && (
-                          <span className="px-2 py-0.5 rounded-lg bg-[#143521] text-[#f0d494] text-[10px] font-bold uppercase tracking-wider">
+                          <span className="px-2 py-0.5 rounded-lg bg-[#006B3F] text-[#E8C962] text-[10px] font-bold uppercase tracking-wider">
                             PREMIUM
                           </span>
                         )}
@@ -933,29 +933,29 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                     <div className="p-4 space-y-3 text-xs">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <h3 className="text-base font-bold text-[#143521] font-display">
+                          <h3 className="text-base font-bold text-[#006B3F] font-display">
                             {row.product.name}
                           </h3>
                           <span className="text-[11px] text-[#637267] inline-flex items-center gap-1">
-                            <MapPin className="w-3 h-3 text-[#c2953e]" />
+                            <MapPin className="w-3 h-3 text-[#D4AF37]" />
                             {row.town}
                           </span>
                         </div>
 
                         {row.seller && row.seller.ratingCount > 0 && (
-                          <span className="inline-flex items-center gap-1 font-mono-numbers font-bold text-[#143521] bg-[#faf9f6] px-2 py-0.5 rounded-lg border border-[#eee8db]">
-                            <Star className="w-3 h-3 text-[#c2953e] fill-[#c2953e]" />
+                          <span className="inline-flex items-center gap-1 font-mono-numbers font-bold text-[#006B3F] bg-[#FAF8F2] px-2 py-0.5 rounded-lg border border-[#eee8db]">
+                            <Star className="w-3 h-3 text-[#D4AF37] fill-[#D4AF37]" />
                             {row.seller.averageRating.toFixed(1)}
                           </span>
                         )}
                       </div>
 
                       {/* Price Box (Zero invented prices) */}
-                      <div className="p-3 rounded-xl bg-[#faf9f6] border border-[#eee8db] space-y-1">
+                      <div className="p-3 rounded-xl bg-[#FAF8F2] border border-[#eee8db] space-y-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[#637267]">B2C ({row.product.salesUnit}):</span>
                           {row.retailPrice !== null ? (
-                            <span className="font-mono-numbers font-bold text-sm text-[#143521] tabular-nums">
+                            <span className="font-mono-numbers font-bold text-sm text-[#006B3F] tabular-nums">
                               {row.retailPrice.toLocaleString('en-ET')} ETB/{row.product.salesUnit}
                             </span>
                           ) : (
@@ -968,7 +968,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                           <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#eee8db]">
                             <span className="text-[#637267]">B2B ({row.product.salesUnit}):</span>
                             {row.wholesalePrice !== null ? (
-                              <span className="font-mono-numbers font-bold text-[#256338] tabular-nums">
+                              <span className="font-mono-numbers font-bold text-[#2E8B57] tabular-nums">
                                 {row.wholesalePrice.toLocaleString('en-ET')} ETB
                               </span>
                             ) : (
@@ -981,7 +981,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                         {row.availableQty !== null && (
                           <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#eee8db]">
                             <span className="text-[#637267]">{t.basmatiAvailabilityLabel}:</span>
-                            <span className="font-mono-numbers font-bold text-[#143521]">
+                            <span className="font-mono-numbers font-bold text-[#006B3F]">
                               {row.availableQty} {row.product.salesUnit}
                             </span>
                           </div>
@@ -999,7 +999,7 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                                 name: row.supplierName,
                               })
                             }
-                            className="font-bold text-[#1e582e] hover:underline truncate text-left"
+                            className="font-bold text-[#006B3F] hover:underline truncate text-left"
                           >
                             {row.supplierName} →
                           </button>
@@ -1024,9 +1024,9 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                           'WEBSITE'
                         )
                       }
-                      className="w-full py-2.5 px-3 text-xs font-bold text-white bg-[#143521] hover:bg-[#0c2416] rounded-xl min-h-[44px] flex items-center justify-center gap-1.5"
+                      className="w-full py-2.5 px-3 text-xs font-bold text-white bg-[#006B3F] hover:bg-[#005230] rounded-xl min-h-[44px] flex items-center justify-center gap-1.5"
                     >
-                      <ShoppingBag className="w-3.5 h-3.5 text-[#f0d494]" />
+                      <ShoppingBag className="w-3.5 h-3.5 text-[#E8C962]" />
                       <span>{t.askOrder}</span>
                     </button>
 
@@ -1043,9 +1043,9 @@ export const DirectoryBoardPage: React.FC<DirectoryBoardPageProps> = ({
                             sellerName: row.supplierName,
                           })
                         }
-                        className="w-full py-2 px-3 text-xs font-bold text-[#143521] bg-[#fdf8ec] hover:bg-[#f7eccd] border border-[#e5c987] rounded-xl min-h-[40px] flex items-center justify-center gap-1.5"
+                        className="w-full py-2 px-3 text-xs font-bold text-[#006B3F] bg-[#FCF7E8] hover:bg-[#f7eccd] border border-[#D4AF37] rounded-xl min-h-[40px] flex items-center justify-center gap-1.5"
                       >
-                        <MessageSquare className="w-3.5 h-3.5 text-[#9a6f1e]" />
+                        <MessageSquare className="w-3.5 h-3.5 text-[#8A6D1B]" />
                         <span>{t.chatSellerBtn} ({t.coinsLabel})</span>
                       </button>
                     )}

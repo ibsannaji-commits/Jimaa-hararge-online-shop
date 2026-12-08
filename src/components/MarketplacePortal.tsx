@@ -22,6 +22,7 @@ import { PeerSellerPortalSection } from './PeerSellerPortalSection';
 import { PhoneAuthPanel } from './PhoneAuthPanel';
 import { SupplierLiveEventsSection } from './SupplierLiveEventsSection';
 import { SupplierMonetizationSection } from './SupplierMonetizationSection';
+import { OrderTrackingCard } from './OrderTrackingCard';
 import {
   createMarketplaceOrder,
   fetchCommissionsForRole,
@@ -2506,9 +2507,9 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
       {/* ROLE-ISOLATED ORDERS, DELIVERIES & PAYMENTS (Blocked while PENDING_PAYMENT_REVIEW or PAYMENT_REJECTED) */}
       {isAccountActive && effectiveRole !== 'peer_seller' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-[#ded7ca] p-5 sm:p-6">
-          <h2 className="text-lg font-bold text-[#143521] font-display mb-4 flex items-center gap-2">
-            <Package className="w-5 h-5 text-[#256338]" />
+        <div className="lg:col-span-7 bg-white rounded-2xl border border-[#DFD9CA] p-5 sm:p-6">
+          <h2 className="text-lg font-bold text-[#006B3F] font-display mb-4 flex items-center gap-2">
+            <Package className="w-5 h-5 text-[#2E8B57]" />
             <span>
               {effectiveRole === 'supplier'
                 ? lang === 'om'
@@ -2525,7 +2526,7 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
           </h2>
 
           {orders.length === 0 ? (
-            <p className="text-xs text-[#6e7d72]">No orders recorded under your account yet.</p>
+            <p className="text-xs text-[#4B5750]">No orders recorded under your account yet.</p>
           ) : effectiveRole === 'supplier' ? (
             /* SUPPLIER STRICT PRIVACY VIEW: Product, Quantity, Delivery Area, Preferred Time ONLY — NO customer phone & NO status changes */
             <div className="space-y-3">
@@ -2534,10 +2535,10 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
                 return (
                   <div
                     key={ord.id}
-                    className="p-4 rounded-xl border border-[#eee8db] bg-[#faf9f6] space-y-2 text-xs"
+                    className="p-4 rounded-xl border border-[#EAE4D4] bg-[#FAF8F2] space-y-2.5 text-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono-numbers font-bold text-[#143521]">{ord.orderCode}</span>
+                      <span className="font-mono-numbers font-bold text-[#006B3F]">{ord.orderCode}</span>
                       <span
                         className={`px-2 py-0.5 rounded font-bold text-[11px] ${getOrderStatusBadgeClass(
                           ord.status
@@ -2546,6 +2547,8 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
                         {getOrderStatusLabel(ord.status, lang)}
                       </span>
                     </div>
+
+                    <OrderTrackingCard order={ord} lang={lang} compact />
 
                     <div className="space-y-1">
                       {items.map((it, idx) => (
@@ -2597,15 +2600,15 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
                 return (
                   <div
                     key={ord.id}
-                    className="p-4 rounded-xl border border-[#eee8db] bg-[#faf9f6] space-y-2.5 text-xs"
+                    className="p-4 rounded-xl border border-[#EAE4D4] bg-[#FAF8F2] space-y-2.5 text-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono-numbers font-bold text-[#143521]">{ord.orderCode}</span>
-                        <span className="uppercase font-bold text-[10px] px-1.5 py-0.5 bg-[#e6dfd1] rounded">
+                        <span className="font-mono-numbers font-bold text-[#006B3F]">{ord.orderCode}</span>
+                        <span className="uppercase font-bold text-[10px] px-1.5 py-0.5 bg-[#EAE4D4] rounded">
                           {ord.orderType}
                         </span>
-                        <span className="uppercase font-bold text-[10px] px-1.5 py-0.5 bg-white border border-[#d6cec0] rounded text-[#4a574d]">
+                        <span className="uppercase font-bold text-[10px] px-1.5 py-0.5 bg-white border border-[#D4CCB8] rounded text-[#4B5750]">
                           {channelNorm}
                         </span>
                         <span
@@ -2622,13 +2625,15 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
                           type="button"
                           disabled={workspaceBusy}
                           onClick={() => handleRepeatB2BOrder(ord)}
-                          className="px-2.5 py-1.5 bg-[#143521] hover:bg-[#0c2416] text-white rounded-lg font-bold flex items-center gap-1 text-[11px] disabled:opacity-50"
+                          className="px-2.5 py-1.5 bg-[#006B3F] hover:bg-[#005230] text-white rounded-lg font-bold flex items-center gap-1 text-[11px] disabled:opacity-50 min-h-[36px]"
                         >
                           <RefreshCw className="w-3 h-3" />
                           <span>{lang === 'om' ? 'Irra Deebi’i' : lang === 'am' ? 'ድገም' : 'Repeat Order'}</span>
                         </button>
                       )}
                     </div>
+
+                    <OrderTrackingCard order={ord} lang={lang} compact />
 
                     <div className="space-y-1">
                       {items.map((it, idx) => (

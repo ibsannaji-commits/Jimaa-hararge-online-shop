@@ -216,7 +216,23 @@ export const translations = {
     featuredLabel: "Filatamaa",
     sponsorLabel: "Beeksisa",
     expiryReminderBanner: "Yaadachiisa: Karoorri PREMIUM keessan guyyoota muraasa keessatti ni xumurama. Yeroon haaromsaa!",
-    priceSetByAdminNotice: "Gatiin Admin’n hin murtoofne (Hanga Admin murteessutti eegaa)."
+    priceSetByAdminNotice: "Gatiin Admin’n hin murtoofne (Hanga Admin murteessutti eegaa).",
+
+    // Phase 12: Brand Refresh, Hero CTAs, Categories & Order Tracking
+    heroCtaOrderNow: "Ajaja amma",
+    heroCtaBrowse: "Gosoota ilaali",
+    homeCategoriesTitle: "Kutaa Gabaa Filadhu",
+    categoryFreshTitle: "Jimaa Haaraa (Fresh Jimaa)",
+    categoryFreshDesc: "Shafaa, Tacoree, Galamsoo, Liyyu, Maxxagasha, Niqili",
+    categoryBasmatiDesc: "Sadarkaa gosa goggogaa 5 · KG qofa",
+    verifiedSuppliersTitle: "Dhiyeessitoota Mirkanaa’an",
+    verifiedSuppliersEmpty: "Ammatti dhiyeessaan mirkanaa'e hin maxxanfamne.",
+    orderTrackingTitle: "Hordoffii Ajajaa",
+    trackPlaced: "Ajajame (Placed)",
+    trackConfirmed: "Mirkanaa’e (Confirmed)",
+    trackInTransit: "Karaa irra (In transit)",
+    trackDelivered: "Geessame (Delivered)",
+    trackCancelled: "Haqame (Cancelled)"
   },
 
   am: {
@@ -436,7 +452,23 @@ export const translations = {
     featuredLabel: "Filatamaa",
     sponsorLabel: "Beeksisa",
     expiryReminderBanner: "ማሳሰቢያ፡ የPREMIUM ዕቅድዎ በ7 ቀናት ውስጥ ያበቃል። በወቅቱ ያድሱ!",
-    priceSetByAdminNotice: "ዋጋው በአስተዳዳሪ እስኪወሰን ይጠብቁ።"
+    priceSetByAdminNotice: "ዋጋው በአስተዳዳሪ እስኪወሰን ይጠብቁ።",
+
+    // Phase 12: Brand Refresh, Hero CTAs, Categories & Order Tracking
+    heroCtaOrderNow: "አሁን ይዘዙ (Ajaja amma)",
+    heroCtaBrowse: "ዝርያዎችን ይመልከቱ (Gosoota ilaali)",
+    homeCategoriesTitle: "የምርት ምድቦች",
+    categoryFreshTitle: "ትኩስ ጫት (Fresh Jimaa)",
+    categoryFreshDesc: "ሻፋ፣ ጠጮሬ፣ ገለምሶ፣ ልዩ፣ መጠገሻ፣ ንቅሊ",
+    categoryBasmatiDesc: "5 የደረቅ ጫት ደረጃዎች · በኪሎ (KG) ብቻ",
+    verifiedSuppliersTitle: "የተረጋገጡ አቅራቢዎች (Mirkanaa'e)",
+    verifiedSuppliersEmpty: "እስካሁን የታተመ የተረጋገጠ አቅራቢ የለም።",
+    orderTrackingTitle: "የትዕዛዝ ክትትል",
+    trackPlaced: "ተልኳል (Placed)",
+    trackConfirmed: "ተረጋግጧል (Confirmed)",
+    trackInTransit: "በመጓጓዝ ላይ (In transit)",
+    trackDelivered: "ደርሷል (Delivered)",
+    trackCancelled: "ተሰርዟል (Cancelled)"
   },
 
   en: {
@@ -656,6 +688,22 @@ export const translations = {
     featuredLabel: "Filatamaa",
     sponsorLabel: "Beeksisa",
     expiryReminderBanner: "Reminder: Your PREMIUM subscription expires soon. Renew before expiry to keep benefits.",
-    priceSetByAdminNotice: "Not priced by Admin yet (pending Admin configuration)."
+    priceSetByAdminNotice: "Not priced by Admin yet (pending Admin configuration).",
+
+    // Phase 12: Brand Refresh, Hero CTAs, Categories & Order Tracking
+    heroCtaOrderNow: "Ajaja amma · Order now",
+    heroCtaBrowse: "Gosoota ilaali · Browse",
+    homeCategoriesTitle: "Browse Categories",
+    categoryFreshTitle: "Fresh Jimaa",
+    categoryFreshDesc: "6 varieties by firii + Tacoree by kg",
+    categoryBasmatiDesc: "5 dried grades · Sold strictly by kg",
+    verifiedSuppliersTitle: "Verified Suppliers (Mirkanaa'e)",
+    verifiedSuppliersEmpty: "No verified suppliers published yet.",
+    orderTrackingTitle: "Order Tracking",
+    trackPlaced: "Placed",
+    trackConfirmed: "Confirmed",
+    trackInTransit: "In transit",
+    trackDelivered: "Delivered",
+    trackCancelled: "Cancelled"
   }
 };

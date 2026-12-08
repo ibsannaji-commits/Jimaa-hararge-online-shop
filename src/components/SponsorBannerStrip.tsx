@@ -30,16 +30,17 @@ export const SponsorBannerStrip: React.FC<SponsorBannerStripProps> = ({ placemen
           banner.linkUrl && banner.linkUrl.startsWith('https://') ? banner.linkUrl : null;
 
         const inner = (
-          <div className="relative overflow-hidden rounded-2xl border border-[#e2d8c3] bg-white shadow-xs group">
+          <div className="relative overflow-hidden rounded-2xl border border-[#DFD9CA] bg-white shadow-xs group">
             <img
               src={banner.imageUrl}
               alt={banner.sponsorName}
               loading="lazy"
+              decoding="async"
               className="w-full h-32 sm:h-44 object-cover transition-transform duration-300 group-hover:scale-[1.01]"
               referrerPolicy="no-referrer"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent pointer-events-none" />
-            <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-black/75 text-[#f0d494] text-[10px] font-bold tracking-wide uppercase">
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent pointer-events-none" />
+            <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-black/75 text-[#E8C962] text-[10px] font-bold tracking-wide uppercase">
               <Megaphone className="w-3 h-3 shrink-0" />
               <span>Beeksisa</span>
             </div>
@@ -51,7 +52,7 @@ export const SponsorBannerStrip: React.FC<SponsorBannerStripProps> = ({ placemen
                 <p className="text-sm font-bold truncate font-display">{banner.sponsorName}</p>
               </div>
               {safeHref && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/95 text-[#143521] text-[11px] font-bold shrink-0">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/95 text-[#006B3F] text-[11px] font-bold shrink-0">
                   <span>{lang === 'om' ? 'Bani' : lang === 'am' ? 'ክፈት' : 'Visit'}</span>
                   <ExternalLink className="w-3 h-3" />
                 </span>
@@ -66,7 +67,7 @@ export const SponsorBannerStrip: React.FC<SponsorBannerStripProps> = ({ placemen
             href={safeHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-[#143521] rounded-2xl"
+            className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B3F] rounded-2xl"
           >
             {inner}
           </a>

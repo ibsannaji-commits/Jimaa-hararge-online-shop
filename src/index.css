@@ -2,23 +2,26 @@
 
 @layer base {
   :root {
-    --font-sans: 'DM Sans', 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif;
-    --font-display: 'Plus Jakarta Sans', 'Noto Sans Ethiopic', system-ui, sans-serif;
-    --font-mono: 'Space Mono', monospace;
-    
-    /* Hararghe brand palette: Deep forest green, rich amber/gold, warm neutral paper */
-    --color-forest: #143521;
-    --color-forest-dark: #0b1f13;
-    --color-leaf: #256338;
-    --color-gold: #c2953e;
-    --color-paper: #fcfbf9;
+    --font-sans: 'Plus Jakarta Sans', 'Noto Sans Ethiopic', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-display: 'Playfair Display', 'Noto Serif Ethiopic', 'Noto Sans Ethiopic', Georgia, 'Times New Roman', serif;
+    --font-mono: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* Phase 12 Brand Tokens */
+    --color-emerald: #006B3F;
+    --color-emerald-dark: #004E2E;
+    --color-leaf: #2E8B57;
+    --color-gold: #D4AF37;
+    --color-gold-accessible: #8A6D1B;
+    --color-cream: #FAF8F2;
+    --color-charcoal: #1C211E;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #fcfbf9;
-    color: #1a221b;
+    background-color: #FAF8F2;
+    color: #1C211E;
     -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -37,12 +40,12 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1ede4;
+  background: #F1ECE0;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cfc6b5;
+  background: #C7BFA9;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #a89c85;
+  background: #006B3F;
 }

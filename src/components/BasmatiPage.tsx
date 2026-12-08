@@ -415,10 +415,10 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
   return (
     <div className="pb-20 sm:pb-12">
       {/* Basmati Header / Hero Band */}
-      <section className="bg-gradient-to-b from-[#143521] to-[#1c462c] text-white border-b border-[#0d2416]">
+      <section className="bg-gradient-to-b from-[#006B3F] to-[#1c462c] text-white border-b border-[#0d2416]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
           <div className="max-w-3xl space-y-3">
-            <div className="inline-flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#f0d494]">
+            <div className="inline-flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#E8C962]">
               <Package className="w-3.5 h-3.5" />
               <span>{t.basmatiBadge}</span>
             </div>
@@ -439,7 +439,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                   onClick={() => setPricingTier('b2c')}
                   className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-colors min-h-[38px] ${
                     pricingTier === 'b2c'
-                      ? 'bg-white text-[#143521]'
+                      ? 'bg-white text-[#006B3F]'
                       : 'text-white/80 hover:text-white'
                   }`}
                 >
@@ -450,7 +450,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                   onClick={() => setPricingTier('b2b')}
                   className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-colors min-h-[38px] ${
                     pricingTier === 'b2b'
-                      ? 'bg-[#c2953e] text-[#143521]'
+                      ? 'bg-[#D4AF37] text-[#006B3F]'
                       : 'text-white/80 hover:text-white'
                   }`}
                 >
@@ -460,7 +460,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
 
               <a
                 href="#basmati-gallery"
-                className="px-3.5 py-2 text-xs font-semibold text-[#f0d494] bg-white/10 hover:bg-white/15 border border-white/15 rounded-xl transition-colors"
+                className="px-3.5 py-2 text-xs font-semibold text-[#E8C962] bg-white/10 hover:bg-white/15 border border-white/15 rounded-xl transition-colors"
               >
                 {t.basmatiGalleryTitle} ({publicMedia.length})
               </a>
@@ -471,7 +471,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                   onClick={onOpenDirectory}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl transition-colors"
                 >
-                  <TrendingUp className="w-3.5 h-3.5 text-[#f0d494]" />
+                  <TrendingUp className="w-3.5 h-3.5 text-[#E8C962]" />
                   <span>{t.dailyPriceBoardTitle}</span>
                 </button>
               )}
@@ -495,15 +495,15 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
           }
         />
         {pricingTier === 'b2b' && !canViewWholesalePrices && (
-          <div className="mb-6 p-4 bg-[#fdf8ec] border border-[#e5c987] rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+          <div className="mb-6 p-4 bg-[#FCF7E8] border border-[#D4AF37] rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
             <div>
-              <strong className="text-[#143521]">{t.navWholesale}:</strong>{' '}
+              <strong className="text-[#006B3F]">{t.navWholesale}:</strong>{' '}
               <span className="text-[#6e5a2c]">{t.b2bAccessBanner}</span>
             </div>
             <button
               type="button"
               onClick={onOpenPortal}
-              className="px-3.5 py-2 bg-[#143521] text-white font-bold rounded-xl shrink-0 min-h-[40px]"
+              className="px-3.5 py-2 bg-[#006B3F] text-white font-bold rounded-xl shrink-0 min-h-[40px]"
             >
               {t.navPortal}
             </button>
@@ -522,7 +522,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
             return (
               <article
                 key={grade.id}
-                className="bg-white rounded-2xl border border-[#ded7ca] overflow-hidden flex flex-col shadow-xs hover:shadow-md transition-all"
+                className="bg-white rounded-2xl border border-[#DFD9CA] overflow-hidden flex flex-col shadow-xs hover:shadow-md transition-all"
               >
                 {/* Grade Photo */}
                 <div className="relative aspect-[4/3] bg-[#f1ede4] overflow-hidden">
@@ -539,7 +539,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                     <span className="px-2 py-0.5 rounded bg-black/70 text-white font-mono-numbers font-semibold">
                       {grade.code}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-white/95 text-[#143521] font-bold">
+                    <span className="px-2 py-0.5 rounded bg-white/95 text-[#006B3F] font-bold">
                       KG Only
                     </span>
                   </div>
@@ -559,7 +559,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                       }}
                       className="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-black/75 hover:bg-black text-white text-[11px] font-semibold flex items-center gap-1"
                     >
-                      <ImageIcon className="w-3 h-3 text-[#f0d494]" />
+                      <ImageIcon className="w-3 h-3 text-[#E8C962]" />
                       <span>{gradeMediaItems.length} Media</span>
                     </button>
                   )}
@@ -569,7 +569,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                 <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4">
                   <div className="space-y-3">
                     <div>
-                      <h2 className="text-lg font-bold text-[#143521] font-display">
+                      <h2 className="text-lg font-bold text-[#006B3F] font-display">
                         {grade.name}
                       </h2>
                       <p className="text-xs text-[#5e6b61] leading-relaxed mt-1 line-clamp-2">
@@ -578,15 +578,15 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                     </div>
 
                     {/* Required Metadata Grid: Grade, Location, Availability, Min Order */}
-                    <div className="grid grid-cols-2 gap-2 p-3 bg-[#faf9f6] rounded-xl border border-[#eee8db] text-[11px]">
+                    <div className="grid grid-cols-2 gap-2 p-3 bg-[#FAF8F2] rounded-xl border border-[#eee8db] text-[11px]">
                       <div>
                         <span className="text-[#637267] block">{t.basmatiGradeLabel}:</span>
-                        <strong className="text-[#143521]">{grade.gradeLabel || grade.name}</strong>
+                        <strong className="text-[#006B3F]">{grade.gradeLabel || grade.name}</strong>
                       </div>
                       <div>
                         <span className="text-[#637267] block">{t.basmatiLocationLabel}:</span>
-                        <strong className="text-[#143521] inline-flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-[#c2953e] shrink-0" />
+                        <strong className="text-[#006B3F] inline-flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-[#D4AF37] shrink-0" />
                           <span className="truncate">{grade.origin || 'Harargee'}</span>
                         </strong>
                       </div>
@@ -594,7 +594,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                         <span className="text-[#637267] block">{t.basmatiAvailabilityLabel}:</span>
                         <strong
                           className={
-                            grade.is_available ? 'text-[#1e582e]' : 'text-[#991b1b]'
+                            grade.is_available ? 'text-[#006B3F]' : 'text-[#991b1b]'
                           }
                         >
                           {grade.is_available ? t.inStock : t.outOfStock}
@@ -602,7 +602,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                       </div>
                       <div>
                         <span className="text-[#637267] block">{t.basmatiMinOrderLabel}:</span>
-                        <strong className="text-[#143521] font-mono-numbers">
+                        <strong className="text-[#006B3F] font-mono-numbers">
                           {minKg} KG
                         </strong>
                       </div>
@@ -618,16 +618,16 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                         <button
                           type="button"
                           onClick={onOpenPortal}
-                          className="text-xs font-bold text-[#9a6f1e] hover:underline"
+                          className="text-xs font-bold text-[#8A6D1B] hover:underline"
                         >
                           {lang === 'om' ? 'B2B Seeni' : lang === 'am' ? 'B2B ይግቡ' : 'Sign in for B2B'}
                         </button>
                       ) : activePrice !== null ? (
                         <div className="text-right">
-                          <span className="text-lg font-bold text-[#143521] font-mono-numbers">
+                          <span className="text-lg font-bold text-[#006B3F] font-mono-numbers">
                             {activePrice.toLocaleString('en-ET')}
                           </span>
-                          <span className="text-xs font-bold text-[#256338] ml-1">ETB/kg</span>
+                          <span className="text-xs font-bold text-[#2E8B57] ml-1">ETB/kg</span>
                         </div>
                       ) : (
                       <span className="text-xs font-bold text-[#b45309] bg-[#fef3c7] px-2.5 py-1 rounded">
@@ -646,7 +646,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                             name: grade.approvedSupplierName || t.supplierVerified,
                           })
                         }
-                        className="font-bold text-[#1e582e] hover:underline truncate"
+                        className="font-bold text-[#006B3F] hover:underline truncate"
                       >
                         {grade.approvedSupplierName || t.supplierVerified} ({t.verifiedBadgeLabel}) →
                       </button>
@@ -662,7 +662,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                               sellerName: grade.approvedSupplierName || 'Supplier',
                             })
                           }
-                          className="font-bold text-[#9a6f1e] hover:underline inline-flex items-center gap-1 shrink-0"
+                          className="font-bold text-[#8A6D1B] hover:underline inline-flex items-center gap-1 shrink-0"
                         >
                           <MessageSquare className="w-3 h-3" />
                           <span>{t.chatSellerBtn}</span>
@@ -674,10 +674,10 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
 
                 {/* Order KG Picker & Buttons */}
                 <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between gap-2 bg-[#faf9f6] px-3 py-2 rounded-xl border border-[#ded7ca] text-xs">
+                  <div className="flex items-center justify-between gap-2 bg-[#FAF8F2] px-3 py-2 rounded-xl border border-[#DFD9CA] text-xs">
                     <label
                       htmlFor={`kg-${grade.id}`}
-                      className="font-semibold text-[#143521]"
+                      className="font-semibold text-[#006B3F]"
                     >
                       {t.quantity} (KG):
                     </label>
@@ -706,9 +706,9 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                         selectedKg
                       )
                     }
-                    className="w-full py-2.5 px-4 text-xs font-bold text-white bg-[#143521] hover:bg-[#0c2416] disabled:opacity-50 rounded-xl transition-colors flex items-center justify-center gap-2 min-h-[44px]"
+                    className="w-full py-2.5 px-4 text-xs font-bold text-white bg-[#006B3F] hover:bg-[#005230] disabled:opacity-50 rounded-xl transition-colors flex items-center justify-center gap-2 min-h-[44px]"
                   >
-                    <ShoppingBag className="w-3.5 h-3.5 text-[#f0d494]" />
+                    <ShoppingBag className="w-3.5 h-3.5 text-[#E8C962]" />
                     <span>{t.basmatiOrderWebsiteKg}</span>
                   </button>
 
@@ -716,7 +716,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                     type="button"
                     disabled={!grade.is_available}
                     onClick={() => handleQuickWhatsAppGrade(grade)}
-                    className="w-full py-2.5 px-4 text-xs font-semibold text-[#1e582e] bg-[#f3faf4] hover:bg-[#e4f5e7] border border-[#b8dfc0] disabled:opacity-50 rounded-xl transition-colors flex items-center justify-center gap-1.5 min-h-[44px]"
+                    className="w-full py-2.5 px-4 text-xs font-semibold text-[#006B3F] bg-[#f3faf4] hover:bg-[#e4f5e7] border border-[#b8dfc0] disabled:opacity-50 rounded-xl transition-colors flex items-center justify-center gap-1.5 min-h-[44px]"
                   >
                     <MessageCircle className="w-3.5 h-3.5 shrink-0" />
                     <span>{t.basmatiOrderWhatsApp}</span>
@@ -736,7 +736,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
       >
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-[#143521] font-display">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#006B3F] font-display">
               {t.basmatiGalleryTitle}
             </h2>
             <p className="text-xs sm:text-sm text-[#5c685f] mt-1 max-w-2xl">
@@ -748,9 +748,9 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
             <button
               type="button"
               onClick={() => setShowUploader((v) => !v)}
-              className="px-4 py-2.5 bg-[#143521] hover:bg-[#0c2416] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 min-h-[44px] self-start md:self-auto"
+              className="px-4 py-2.5 bg-[#006B3F] hover:bg-[#005230] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 min-h-[44px] self-start md:self-auto"
             >
-              <Upload className="w-3.5 h-3.5 text-[#f0d494]" />
+              <Upload className="w-3.5 h-3.5 text-[#E8C962]" />
               <span>{t.basmatiUploadTitle}</span>
             </button>
           )}
@@ -758,10 +758,10 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
 
         {/* Supplier / Super Admin Upload Drawer */}
         {canUploadMedia && showUploader && (
-          <div className="bg-white rounded-2xl border border-[#ded7ca] p-4 sm:p-6 space-y-4 shadow-xs">
+          <div className="bg-white rounded-2xl border border-[#DFD9CA] p-4 sm:p-6 space-y-4 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#eee8db]">
               <div>
-                <h3 className="text-sm font-bold text-[#143521]">{t.basmatiUploadTitle}</h3>
+                <h3 className="text-sm font-bold text-[#006B3F]">{t.basmatiUploadTitle}</h3>
                 <p className="text-[11px] text-[#637267]">
                   {isSuperAdmin
                     ? 'Super Admin uploads go live immediately (APPROVED). Supports multiple photos (<=10MB), MP4 clips (<=50MB, <=60s), or YouTube/TikTok embeds.'
@@ -774,7 +774,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
               <div
                 className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
                   uploadNotice.type === 'success'
-                    ? 'bg-[#ecf7ed] text-[#1e582e] border border-[#c4e4c8]'
+                    ? 'bg-[#EDF6F0] text-[#006B3F] border border-[#BBDAC6]'
                     : 'bg-[#fef2f2] text-[#991b1b] border border-[#fecaca]'
                 }`}
               >
@@ -789,8 +789,8 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
 
             {/* Approved Supplier Grade Ownership Selector */}
             {!isSuperAdmin && isApprovedSupplierUser && (
-              <div className="p-3.5 bg-[#faf9f6] rounded-xl border border-[#e5dfd2] space-y-2">
-                <div className="text-xs font-bold text-[#143521]">
+              <div className="p-3.5 bg-[#FAF8F2] rounded-xl border border-[#e5dfd2] space-y-2">
+                <div className="text-xs font-bold text-[#006B3F]">
                   Your Supplied Basmati Grades (required to upload grade media):
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -804,11 +804,11 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                         onClick={() => handleToggleSuppliedBasmatiGrade(g.name)}
                         className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 min-h-[38px] ${
                           checked
-                            ? 'bg-[#ecf7ed] border-[#256338] text-[#143521]'
+                            ? 'bg-[#EDF6F0] border-[#2E8B57] text-[#006B3F]'
                             : 'bg-white border-[#d6cec0] text-[#5e6b61]'
                         }`}
                       >
-                        <Plus className={`w-3 h-3 ${checked ? 'rotate-45 text-[#1e582e]' : ''}`} />
+                        <Plus className={`w-3 h-3 ${checked ? 'rotate-45 text-[#006B3F]' : ''}`} />
                         <span>{g.name}</span>
                       </button>
                     );
@@ -825,14 +825,14 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
               <form onSubmit={handleUploadSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#143521] mb-1">
+                    <label className="block text-xs font-semibold text-[#006B3F] mb-1">
                       Target
                     </label>
                     <select
                       value={isSuperAdmin ? uploadScope : 'grade'}
                       disabled={!isSuperAdmin}
                       onChange={(e) => setUploadScope(e.target.value as BasmatiMediaScope)}
-                      className="w-full px-3 py-2 text-xs bg-[#faf9f6] border border-[#d6cec0] rounded-xl"
+                      className="w-full px-3 py-2 text-xs bg-[#FAF8F2] border border-[#d6cec0] rounded-xl"
                     >
                       <option value="grade">Specific Basmati Grade</option>
                       {isSuperAdmin && <option value="page">Basmati Page Gallery</option>}
@@ -841,13 +841,13 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
 
                   {(isSuperAdmin ? uploadScope : 'grade') === 'grade' && (
                     <div>
-                      <label className="block text-xs font-semibold text-[#143521] mb-1">
+                      <label className="block text-xs font-semibold text-[#006B3F] mb-1">
                         {t.basmatiGradeLabel}
                       </label>
                       <select
                         value={uploadGradeId}
                         onChange={(e) => setUploadGradeId(e.target.value)}
-                        className="w-full px-3 py-2 text-xs bg-[#faf9f6] border border-[#d6cec0] rounded-xl"
+                        className="w-full px-3 py-2 text-xs bg-[#FAF8F2] border border-[#d6cec0] rounded-xl"
                       >
                         {supplierEligibleGrades.map((g) => (
                           <option key={g.id} value={g.id}>
@@ -859,15 +859,15 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                   )}
 
                   <div>
-                    <label className="block text-xs font-semibold text-[#143521] mb-1">
+                    <label className="block text-xs font-semibold text-[#006B3F] mb-1">
                       Upload Type
                     </label>
-                    <div className="grid grid-cols-2 gap-1 bg-[#f4f1ea] p-1 rounded-xl border border-[#d6cec0]">
+                    <div className="grid grid-cols-2 gap-1 bg-[#F3EFE4] p-1 rounded-xl border border-[#d6cec0]">
                       <button
                         type="button"
                         onClick={() => setUploadMode('file')}
                         className={`py-1.5 text-xs font-bold rounded-lg ${
-                          uploadMode === 'file' ? 'bg-[#143521] text-white' : 'text-[#556358]'
+                          uploadMode === 'file' ? 'bg-[#006B3F] text-white' : 'text-[#556358]'
                         }`}
                       >
                         Photo / MP4
@@ -876,7 +876,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                         type="button"
                         onClick={() => setUploadMode('link')}
                         className={`py-1.5 text-xs font-bold rounded-lg ${
-                          uploadMode === 'link' ? 'bg-[#143521] text-white' : 'text-[#556358]'
+                          uploadMode === 'link' ? 'bg-[#006B3F] text-white' : 'text-[#556358]'
                         }`}
                       >
                         YouTube / TikTok
@@ -887,7 +887,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
 
                 {uploadMode === 'file' ? (
                   <div>
-                    <label className="block text-xs font-semibold text-[#143521] mb-1">
+                    <label className="block text-xs font-semibold text-[#006B3F] mb-1">
                       Select Multiple Photos (JPG, PNG, WEBP &lt;= 10 MB) or Videos (MP4 &lt;= 50 MB, &lt;= 60s)
                     </label>
                     <input
@@ -895,18 +895,18 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                       multiple
                       accept="image/jpeg,image/png,image/webp,video/mp4,.jpg,.jpeg,.png,.webp,.mp4"
                       onChange={(e) => setSelectedFiles(Array.from(e.target.files || []))}
-                      className="block w-full text-xs text-[#4b5a4e] file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#143521] file:text-white hover:file:bg-[#0c2416]"
+                      className="block w-full text-xs text-[#4b5a4e] file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#006B3F] file:text-white hover:file:bg-[#005230]"
                     />
                     {selectedFiles.length > 0 && (
-                      <p className="text-[11px] text-[#1e582e] mt-1 font-medium">
+                      <p className="text-[11px] text-[#006B3F] mt-1 font-medium">
                         {selectedFiles.length} file(s) selected — photos are compressed with thumbnails automatically before upload.
                       </p>
                     )}
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-xs font-semibold text-[#143521] mb-1 flex items-center gap-1">
-                      <Link2 className="w-3.5 h-3.5 text-[#256338]" />
+                    <label className="block text-xs font-semibold text-[#006B3F] mb-1 flex items-center gap-1">
+                      <Link2 className="w-3.5 h-3.5 text-[#2E8B57]" />
                       <span>YouTube or TikTok URL (for videos over 60s or 50MB)</span>
                     </label>
                     <input
@@ -914,7 +914,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                       value={videoLinkUrl}
                       onChange={(e) => setVideoLinkUrl(e.target.value)}
                       placeholder="https://www.youtube.com/watch?v=... or https://www.tiktok.com/@user/video/..."
-                      className="w-full px-3 py-2 text-xs bg-[#faf9f6] border border-[#d6cec0] rounded-xl"
+                      className="w-full px-3 py-2 text-xs bg-[#FAF8F2] border border-[#d6cec0] rounded-xl"
                     />
                   </div>
                 )}
@@ -926,7 +926,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                     onChange={(e) => setCaptionEn(e.target.value)}
                     placeholder="Caption (English)"
                     maxLength={280}
-                    className="px-3 py-2 text-xs bg-[#faf9f6] border border-[#d6cec0] rounded-xl"
+                    className="px-3 py-2 text-xs bg-[#FAF8F2] border border-[#d6cec0] rounded-xl"
                   />
                   <input
                     type="text"
@@ -934,7 +934,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                     onChange={(e) => setCaptionOm(e.target.value)}
                     placeholder="Ibsa Suuraa (Afaan Oromoo)"
                     maxLength={280}
-                    className="px-3 py-2 text-xs bg-[#faf9f6] border border-[#d6cec0] rounded-xl"
+                    className="px-3 py-2 text-xs bg-[#FAF8F2] border border-[#d6cec0] rounded-xl"
                   />
                   <input
                     type="text"
@@ -942,14 +942,14 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                     onChange={(e) => setCaptionAm(e.target.value)}
                     placeholder="መግለጫ (አማርኛ)"
                     maxLength={280}
-                    className="px-3 py-2 text-xs bg-[#faf9f6] border border-[#d6cec0] rounded-xl"
+                    className="px-3 py-2 text-xs bg-[#FAF8F2] border border-[#d6cec0] rounded-xl"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={uploadBusy}
-                  className="px-5 py-2.5 bg-[#143521] hover:bg-[#0c2416] text-white text-xs font-bold rounded-xl min-h-[44px] flex items-center gap-2 disabled:opacity-50"
+                  className="px-5 py-2.5 bg-[#006B3F] hover:bg-[#005230] text-white text-xs font-bold rounded-xl min-h-[44px] flex items-center gap-2 disabled:opacity-50"
                 >
                   {uploadBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>
@@ -966,23 +966,23 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
             {/* Supplier's Own Uploads Management (Edit Caption / Delete Own Only) */}
             {!isSuperAdmin && supplierOwnMedia.length > 0 && (
               <div className="pt-4 border-t border-[#eee8db] space-y-2.5">
-                <h4 className="text-xs font-bold text-[#143521]">
+                <h4 className="text-xs font-bold text-[#006B3F]">
                   Your Uploaded Media ({supplierOwnMedia.length})
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {supplierOwnMedia.map((item) => (
                     <div
                       key={item.id}
-                      className="p-3 rounded-xl border border-[#ded7ca] bg-[#faf9f6] space-y-2 text-xs"
+                      className="p-3 rounded-xl border border-[#DFD9CA] bg-[#FAF8F2] space-y-2 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-[#143521] truncate">
+                        <span className="font-bold text-[#006B3F] truncate">
                           {item.gradeName || 'Grade'} ({item.mediaType})
                         </span>
                         <span
                           className={`px-2 py-0.5 rounded font-bold text-[10px] ${
                             item.approvalStatus === 'APPROVED'
-                              ? 'bg-[#ecf7ed] text-[#1e582e]'
+                              ? 'bg-[#EDF6F0] text-[#006B3F]'
                               : item.approvalStatus === 'REJECTED'
                               ? 'bg-[#fee2e2] text-[#991b1b]'
                               : 'bg-[#fef3c7] text-[#92400e]'
@@ -1005,14 +1005,14 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                             <button
                               type="button"
                               onClick={() => handleSaveOwnEdit(item)}
-                              className="px-3 py-1 bg-[#143521] text-white rounded-lg text-[11px] font-bold"
+                              className="px-3 py-1 bg-[#006B3F] text-white rounded-lg text-[11px] font-bold"
                             >
                               Save
                             </button>
                             <button
                               type="button"
                               onClick={() => setEditingItemId(null)}
-                              className="px-3 py-1 bg-[#e8e2d5] text-[#143521] rounded-lg text-[11px]"
+                              className="px-3 py-1 bg-[#e8e2d5] text-[#006B3F] rounded-lg text-[11px]"
                             >
                               Cancel
                             </button>
@@ -1036,7 +1036,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                                 setEditCaptionEn(item.caption || '');
                                 setEditSortOrder(String(item.sortOrder));
                               }}
-                              className="px-2.5 py-1 bg-white border border-[#d6cec0] rounded-lg text-[11px] font-semibold text-[#143521] inline-flex items-center gap-1"
+                              className="px-2.5 py-1 bg-white border border-[#d6cec0] rounded-lg text-[11px] font-semibold text-[#006B3F] inline-flex items-center gap-1"
                             >
                               <Edit2 className="w-3 h-3" />
                               <span>Edit</span>
@@ -1067,8 +1067,8 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
             onClick={() => setGalleryFilter('all')}
             className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap min-h-[40px] border transition-colors ${
               galleryFilter === 'all'
-                ? 'bg-[#143521] text-white border-[#143521]'
-                : 'bg-white text-[#4b5a4e] border-[#ded7ca] hover:bg-[#f4f1ea]'
+                ? 'bg-[#006B3F] text-white border-[#006B3F]'
+                : 'bg-white text-[#4b5a4e] border-[#DFD9CA] hover:bg-[#F3EFE4]'
             }`}
           >
             {t.basmatiFilterAll} ({publicMedia.length})
@@ -1079,8 +1079,8 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
             onClick={() => setGalleryFilter('page')}
             className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap min-h-[40px] border transition-colors ${
               galleryFilter === 'page'
-                ? 'bg-[#143521] text-white border-[#143521]'
-                : 'bg-white text-[#4b5a4e] border-[#ded7ca] hover:bg-[#f4f1ea]'
+                ? 'bg-[#006B3F] text-white border-[#006B3F]'
+                : 'bg-white text-[#4b5a4e] border-[#DFD9CA] hover:bg-[#F3EFE4]'
             }`}
           >
             {t.basmatiFilterPage} ({publicMedia.filter((m) => m.scope === 'page').length})
@@ -1097,8 +1097,8 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                 onClick={() => setGalleryFilter(g.id)}
                 className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap min-h-[40px] border transition-colors ${
                   galleryFilter === g.id
-                    ? 'bg-[#143521] text-white border-[#143521]'
-                    : 'bg-white text-[#4b5a4e] border-[#ded7ca] hover:bg-[#f4f1ea]'
+                    ? 'bg-[#006B3F] text-white border-[#006B3F]'
+                    : 'bg-white text-[#4b5a4e] border-[#DFD9CA] hover:bg-[#F3EFE4]'
                 }`}
               >
                 {g.name} ({count})
@@ -1109,8 +1109,8 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
 
         {/* Gallery States: Loading / Error / Empty / Grid */}
         {mediaLoading ? (
-          <div className="py-14 bg-white rounded-2xl border border-[#ded7ca] text-center space-y-2">
-            <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#143521]" />
+          <div className="py-14 bg-white rounded-2xl border border-[#DFD9CA] text-center space-y-2">
+            <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#006B3F]" />
             <p className="text-xs text-[#637267]">{t.basmatiLoadingGallery}</p>
           </div>
         ) : mediaError ? (
@@ -1128,7 +1128,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
             </button>
           </div>
         ) : filteredGallery.length === 0 ? (
-          <div className="py-12 bg-white rounded-2xl border border-[#ded7ca] text-center px-4">
+          <div className="py-12 bg-white rounded-2xl border border-[#DFD9CA] text-center px-4">
             <p className="text-xs sm:text-sm text-[#637267]">{t.basmatiEmptyGallery}</p>
           </div>
         ) : (
@@ -1142,9 +1142,9 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => setLightboxOpenIndex(idx)}
-                  className="group text-left bg-white rounded-2xl border border-[#ded7ca] overflow-hidden shadow-xs hover:shadow-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#143521]"
+                  className="group text-left bg-white rounded-2xl border border-[#DFD9CA] overflow-hidden shadow-xs hover:shadow-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B3F]"
                 >
-                  <div className="relative aspect-[4/3] bg-[#143521]/90 overflow-hidden">
+                  <div className="relative aspect-[4/3] bg-[#006B3F]/90 overflow-hidden">
                     {thumbSrc ? (
                       <img
                         src={thumbSrc}
@@ -1155,7 +1155,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                       />
                     ) : (
                       <div className="w-full h-full flex flex-col items-center justify-center text-white/90 p-3 text-center">
-                        <Film className="w-7 h-7 mb-1 text-[#f0d494]" />
+                        <Film className="w-7 h-7 mb-1 text-[#E8C962]" />
                         <span className="text-[11px] font-bold uppercase">
                           {item.videoPlatform || 'Video'}
                         </span>
@@ -1171,7 +1171,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                       </span>
 
                       {item.mediaType !== 'photo' && (
-                        <span className="px-1.5 py-0.5 rounded bg-[#c2953e] text-[#143521] font-bold flex items-center gap-0.5 shrink-0">
+                        <span className="px-1.5 py-0.5 rounded bg-[#D4AF37] text-[#006B3F] font-bold flex items-center gap-0.5 shrink-0">
                           <Play className="w-2.5 h-2.5 fill-current" />
                           <span>
                             {item.durationSeconds
@@ -1186,7 +1186,7 @@ export const BasmatiPage: React.FC<BasmatiPageProps> = ({
                   </div>
 
                   <div className="p-2.5 sm:p-3 space-y-0.5">
-                    <p className="text-xs font-semibold text-[#143521] line-clamp-1">
+                    <p className="text-xs font-semibold text-[#006B3F] line-clamp-1">
                       {captionText || item.gradeName || 'Basmati Dried Khat'}
                     </p>
                     <p className="text-[10px] text-[#637267] truncate">
