@@ -20,6 +20,7 @@ import { BUSINESS_CONFIG, DEFAULT_REGISTRATION_SETTINGS } from '../data/initialD
 import { useAuth } from '../contexts/AuthContext';
 import { PeerSellerPortalSection } from './PeerSellerPortalSection';
 import { PhoneAuthPanel } from './PhoneAuthPanel';
+import { MyAccountSection } from './MyAccountSection';
 import { SupplierLiveEventsSection } from './SupplierLiveEventsSection';
 import { SupplierMonetizationSection } from './SupplierMonetizationSection';
 import { OrderTrackingCard } from './OrderTrackingCard';
@@ -94,6 +95,7 @@ interface MarketplacePortalProps {
   onOpenWallet?: (tab?: 'wallet' | 'buy' | 'terms') => void;
   onOpenPlans?: () => void;
   onOpenLegal?: (docTab: 'terms' | 'privacy') => void;
+  onChangeLang?: (nextLang: LanguageCode) => void;
 }
 
 export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
@@ -103,6 +105,7 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
   onOpenWallet,
   onOpenPlans,
   onOpenLegal,
+  onChangeLang,
 }) => {
   const t = translations[lang];
   const {
@@ -169,6 +172,7 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
   const [zoomPaymentUrl, setZoomPaymentUrl] = useState<string | null>(null);
   const [workspaceBusy, setWorkspaceBusy] = useState(false);
   const [workspaceNotice, setWorkspaceNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [portalView, setPortalView] = useState<'account' | 'workspace'>('account');
 
   // Supplier Offer Form
   const [offerProductId, setOfferProductId] = useState(products[0]?.id || 'jh-001');
@@ -419,6 +423,7 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
         requestedRole,
         email: firebaseUser.email || '',
         phone: phoneCheck.normalized,
+        preferredLang: lang,
         businessName,
         businessType,
         licenseNumber,
@@ -835,7 +840,7 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
                 : 'Sign in with your verified phone number (or Google fallback) to register and manage your marketplace account.'}
             </p>
           </div>
-          <PhoneAuthPanel lang={lang} />
+          <PhoneAuthPanel lang={lang} onOpenLegal={onOpenLegal} />
         </div>
       </section>
     );
@@ -1526,7 +1531,7 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
           <button
             type="button"
             onClick={() => signOut()}
-            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#8b3b3b] hover:bg-[#fae8e8] rounded-xl border border-[#f0c4c4]"
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#8b3b3b] hover:bg-[#fae8e8] rounded-xl border border-[#f0c4c4] min-h-[44px]"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>{t.signOutBtn}</span>
@@ -1534,6 +1539,50 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
         </div>
       </div>
 
+      {/* Primary Switcher: My Account vs Marketplace Role Workspace */}
+      <div className="flex flex-wrap gap-2 bg-[#EFECE1] p-1.5 rounded-2xl border border-[#DFD9CA]">
+        <button
+          type="button"
+          onClick={() => setPortalView('account')}
+          className={`flex-1 min-w-[140px] min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            portalView === 'account'
+              ? 'bg-[#006B3F] text-white shadow-xs'
+              : 'text-[#1C211E] hover:bg-white'
+          }`}
+        >
+          {lang === 'om'
+            ? 'Akkaawuntii Koo & Odeeffannoo'
+            : lang === 'am'
+            ? 'የእኔ መለያ እና መገለጫ'
+            : 'My Account & Security'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setPortalView('workspace')}
+          className={`flex-1 min-w-[140px] min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            portalView === 'workspace'
+              ? 'bg-[#006B3F] text-white shadow-xs'
+              : 'text-[#1C211E] hover:bg-white'
+          }`}
+        >
+          {lang === 'om'
+            ? `Iddoo Hojii (${roleLabel})`
+            : lang === 'am'
+            ? `የስራ ቦታ (${roleLabel})`
+            : `Marketplace Workspace (${roleLabel})`}
+        </button>
+      </div>
+
+      {portalView === 'account' && (
+        <MyAccountSection
+          lang={lang}
+          onChangeLang={onChangeLang}
+          onOpenWallet={onOpenWallet}
+        />
+      )}
+
+      {portalView === 'workspace' && (
+      <>
       {/* PAYMENT PENDING REVIEW LOCKOUT */}
       {isPaymentPending && (
         <div className="bg-white rounded-2xl border border-[#ebd08a] p-5 sm:p-6 space-y-4">
@@ -1741,8 +1790,8 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
             <p className="mt-1">
               {profile.account.accountStatus === 'ACTIVE' &&
                 'Your registration payment is ACTIVE. '}
-              Once Super Admin ({BUSINESS_CONFIG.ownerName}) approves your{' '}
-              <strong>{roleLabel}</strong> account, your role actions will unlock automatically.
+              Once Super Admin ({BUSINESS_CONFIG.ownerName}) approves your requested{' '}
+              <strong>{profile.account.requestedRole || roleLabel}</strong> role, those role actions will unlock automatically. Meanwhile your personal B2C account remains active.
             </p>
           </div>
         </div>
@@ -2929,6 +2978,8 @@ export const MarketplacePortal: React.FC<MarketplacePortalProps> = ({
           )}
         </div>
       </div>
+      )}
+      </>
       )}
 
       {zoomPaymentUrl && (

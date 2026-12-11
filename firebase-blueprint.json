@@ -23,6 +23,7 @@
         "agentId": { "type": "string", "maxLength": 128 },
         "referralCode": { "type": "string", "maxLength": 32 },
         "referredByCode": { "type": "string", "maxLength": 32 },
+        "preferredLang": { "type": "string", "enum": ["om", "am", "en"] },
         "legalTermsAcceptedAt": { "type": "string", "maxLength": 64 },
         "privacyAcceptedAt": { "type": "string", "maxLength": 64 },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -62,6 +63,18 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "email", "createdAt"]
+    },
+    "UniqueIdentity": {
+      "title": "UniqueIdentity",
+      "description": "SHA-256 hashed uniqueness lock per email or phone number preventing duplicate accounts per person.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["email", "phone"] },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "kind", "ownerUid", "updatedAt"]
     },
     "MarketplaceProduct": {
       "title": "MarketplaceProduct",
@@ -1169,6 +1182,10 @@
     "/admin_audit_logs/{logId}": {
       "schema": { "$ref": "#/entities/AdminAuditLog" },
       "description": "Append-only immutable Super Admin audit trail readable and creatable strictly by SUPER_ADMIN."
+    },
+    "/unique_identities/{identityId}": {
+      "schema": { "$ref": "#/entities/UniqueIdentity" },
+      "description": "Private SHA-256 identity uniqueness index enforcing one account per email and per phone number."
     }
   }
 }

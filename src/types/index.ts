@@ -50,6 +50,7 @@ export interface UserAccount {
   referredByCode?: string;
   legalTermsAcceptedAt?: string | null;
   privacyAcceptedAt?: string | null;
+  preferredLang?: LanguageCode;
   createdAt?: string;
   updatedAt?: string;
 }

@@ -71,7 +71,9 @@ import {
   adminClearPublishedPrice,
   adminFetchAllProducts,
   adminFetchAllRegistrationProofs,
+  adminProvisionUserAccount,
   adminRejectOffer,
+  adminResetOrUnlockUserAccess,
   adminReviewRegistrationProof,
   adminSaveRegistrationSettings,
   adminToggleProductActive,
@@ -117,6 +119,7 @@ import { AdminTrustPricePanel } from './AdminTrustPricePanel';
 import { AdminLiveEventsPanel } from './AdminLiveEventsPanel';
 import { AdminMonetizationPanel } from './AdminMonetizationPanel';
 import { AdminHardeningPanel } from './AdminHardeningPanel';
+import { PhoneAuthPanel } from './PhoneAuthPanel';
 import { fetchAdminAuditLogs, logAdminAuditAction } from '../services/auditExportService';
 import { adminFetchAllBasmatiMedia } from '../services/basmatiMediaService';
 import {
@@ -190,6 +193,8 @@ import {
   TrendingUp,
   Radio,
   X,
+  UserPlus,
+  KeyRound,
 } from 'lucide-react';
 
 interface AdminDashboardProps {
@@ -303,8 +308,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [proofImages, setProofImages] = useState<Record<string, string>>({});
   const [zoomProofUrl, setZoomProofUrl] = useState<string | null>(null);
 
-  // User Role Filter
+  // User Role Filter & Admin Assisted Account Provisioning
   const [userRoleFilter, setUserRoleFilter] = useState<'all' | UserRole>('all');
+  const [showAdminAltSignIn, setShowAdminAltSignIn] = useState(false);
+  const [showCreateUserForm, setShowCreateUserForm] = useState(false);
+  const [newUserName, setNewUserName] = useState('');
+  const [newUserEmail, setNewUserEmail] = useState('');
+  const [newUserPhone, setNewUserPhone] = useState('');
+  const [newUserTown, setNewUserTown] = useState('Booke');
+  const [newUserRole, setNewUserRole] = useState<Exclude<UserRole, 'super_admin'>>('b2c_customer');
+  const [newUserPassword, setNewUserPassword] = useState('');
+  const [newUserBusinessName, setNewUserBusinessName] = useState('');
+  const [newUserLang, setNewUserLang] = useState<LanguageCode>(lang);
+  const [newUserVerifyNow, setNewUserVerifyNow] = useState(true);
+  const [createdUserCreds, setCreatedUserCreds] = useState<{
+    displayName: string;
+    loginEmail: string;
+    temporaryPassword: string;
+    role: string;
+  } | null>(null);
 
   // Offer approval custom edits (offerId -> prices + admin decision note)
   const [offerEdits, setOfferEdits] = useState<
@@ -550,19 +572,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <button
               type="button"
               onClick={() => signOut()}
-              className="w-full py-3 text-xs font-bold text-[#8b3b3b] bg-[#fae8e8] hover:bg-[#f5d5d5] rounded-xl"
+              className="w-full py-3 text-xs font-bold text-[#8b3b3b] bg-[#fae8e8] hover:bg-[#f5d5d5] rounded-xl min-h-[44px]"
             >
               Sign out & Switch to Super Admin Account
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={() => signInWithGoogle()}
-              className="w-full py-3.5 text-xs font-bold text-white bg-[#143521] hover:bg-[#0c2416] rounded-xl shadow-xs flex items-center justify-center gap-2 min-h-[44px]"
-            >
-              <LogIn className="w-4 h-4 text-[#89e09d]" />
-              <span>Sign in with Super Admin Google Account</span>
-            </button>
+            <div className="space-y-3 text-left">
+              <button
+                type="button"
+                onClick={() => signInWithGoogle()}
+                className="w-full py-3.5 text-xs font-bold text-white bg-[#143521] hover:bg-[#0c2416] rounded-xl shadow-xs flex items-center justify-center gap-2 min-h-[44px]"
+              >
+                <LogIn className="w-4 h-4 text-[#89e09d]" />
+                <span>Sign in with Super Admin Google Account</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAdminAltSignIn((v) => !v)}
+                className="w-full py-2 text-xs font-bold text-[#006B3F] hover:underline text-center"
+              >
+                {showAdminAltSignIn ? 'Hide Email / Password Sign-In' : 'Or sign in with Email / Password'}
+              </button>
+              {showAdminAltSignIn && (
+                <PhoneAuthPanel
+                  lang={lang}
+                  title={t.adminTitle}
+                  subtitle="Sign in with your Super Admin account."
+                />
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -815,6 +853,106 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         type: 'error',
         text: err instanceof Error ? err.message : 'Unable to load private ID photo.',
       });
+    }
+  };
+
+  const handleProvisionUserAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!firebaseUser) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await adminProvisionUserAccount({
+        displayName: newUserName,
+        email: newUserEmail.trim() || undefined,
+        password: newUserPassword,
+        phone: newUserPhone.trim() || undefined,
+        town: newUserTown,
+        role: newUserRole,
+        businessName: newUserBusinessName.trim() || undefined,
+        preferredLang: newUserLang,
+        verifyImmediately: newUserVerifyNow,
+      });
+      await logAdminAuditAction({
+        category: 'USER_APPROVAL',
+        action: 'PROVISION_USER_ACCOUNT',
+        targetCollection: 'users',
+        targetId: res.uid,
+        targetLabel: newUserName.trim(),
+        summary: `Assisted account created (${newUserRole}) · login ${res.loginEmail}`,
+        adminUid: firebaseUser.uid,
+        adminEmail: firebaseUser.email || '',
+      });
+      setCreatedUserCreds({
+        displayName: newUserName.trim(),
+        loginEmail: res.loginEmail,
+        temporaryPassword: res.temporaryPassword,
+        role: newUserRole,
+      });
+      setNewUserName('');
+      setNewUserEmail('');
+      setNewUserPhone('');
+      setNewUserPassword('');
+      setNewUserBusinessName('');
+      await loadAdminWorkspace();
+      setNotice({
+        type: 'success',
+        text: `Account created for ${res.loginEmail}. Share the temporary credentials securely.`,
+      });
+    } catch (err) {
+      setNotice({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to create user account.',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResetOrUnlockUser = async (
+    u: DirectoryUserRecord,
+    mode: 'reset_password' | 'unlock_activate'
+  ) => {
+    if (!firebaseUser) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await adminResetOrUnlockUserAccess({
+        uid: u.account.uid,
+        email: u.pii?.email,
+        sendPasswordReset: mode === 'reset_password',
+        unlockAccount: mode === 'unlock_activate',
+      });
+      await logAdminAuditAction({
+        category: 'USER_APPROVAL',
+        action: mode === 'reset_password' ? 'ADMIN_SEND_PASSWORD_RESET' : 'ADMIN_UNLOCK_ACTIVATE_USER',
+        targetCollection: 'users',
+        targetId: u.account.uid,
+        targetLabel: u.account.displayName,
+        summary:
+          mode === 'reset_password'
+            ? `Admin triggered password reset email for ${u.pii?.email || u.account.uid}`
+            : 'Admin unlocked, unsuspended, and activated account',
+        adminUid: firebaseUser.uid,
+        adminEmail: firebaseUser.email || '',
+      });
+      await loadAdminWorkspace();
+      setNotice({
+        type: 'success',
+        text:
+          mode === 'reset_password'
+            ? res.resetEmailSent
+              ? `Password reset email sent to ${u.pii?.email}.`
+              : 'No external email on this account; use My Account / WhatsApp help or create an email login.'
+            : `${u.account.displayName} account unlocked & activated.`,
+      });
+    } catch (err) {
+      setNotice({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to update user access.',
+      });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -2451,7 +2589,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 ? 'አቅራቢዎች፣ ወኪሎች እና ደንበኞች አስተዳደር'
                 : 'Suppliers, Agents & Customers Management'}
             </h2>
-            <div className="flex flex-wrap gap-1.5 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setShowCreateUserForm((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold bg-[#006B3F] text-white hover:bg-[#005532] min-h-[38px]"
+              >
+                <UserPlus className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <span>Create User Account</span>
+              </button>
               {(['all', 'supplier', 'agent', 'peer_seller', 'b2b_customer', 'b2c_customer'] as const).map((r) => (
                 <button
                   key={r}
@@ -2467,6 +2613,140 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               ))}
             </div>
           </div>
+
+          {showCreateUserForm && (
+            <form
+              onSubmit={handleProvisionUserAccount}
+              className="p-4 sm:p-5 bg-white rounded-2xl border border-[#ebd08a] space-y-3 text-xs"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-bold text-sm text-[#143521] flex items-center gap-1.5">
+                    <UserPlus className="w-4 h-4 text-[#006B3F]" />
+                    <span>Assisted User Account Creation (No Email/SMS Required)</span>
+                  </h3>
+                  <p className="text-[11px] text-[#5d6a60]">
+                    Creates an active login while keeping you signed in as Super Admin. Provide an email or phone number (phone-only users sign in with the generated login ID & temporary password).
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input
+                  type="text"
+                  required
+                  value={newUserName}
+                  onChange={(e) => setNewUserName(e.target.value)}
+                  placeholder="Full Name *"
+                  className="px-3 py-2.5 bg-[#faf9f6] border border-[#d6cec0] rounded-xl min-h-[42px]"
+                />
+                <input
+                  type="email"
+                  value={newUserEmail}
+                  onChange={(e) => setNewUserEmail(e.target.value)}
+                  placeholder="Email (optional if phone set)"
+                  className="px-3 py-2.5 bg-[#faf9f6] border border-[#d6cec0] rounded-xl min-h-[42px]"
+                />
+                <input
+                  type="tel"
+                  value={newUserPhone}
+                  onChange={(e) => setNewUserPhone(e.target.value)}
+                  placeholder="Phone (+2519...)"
+                  className="px-3 py-2.5 bg-[#faf9f6] border border-[#d6cec0] rounded-xl font-mono-numbers min-h-[42px]"
+                />
+                <input
+                  type="text"
+                  required
+                  minLength={6}
+                  value={newUserPassword}
+                  onChange={(e) => setNewUserPassword(e.target.value)}
+                  placeholder="Temporary Password (min 6 chars) *"
+                  className="px-3 py-2.5 bg-[#faf9f6] border border-[#d6cec0] rounded-xl font-mono-numbers min-h-[42px]"
+                />
+                <select
+                  value={newUserRole}
+                  onChange={(e) => setNewUserRole(e.target.value as Exclude<UserRole, 'super_admin'>)}
+                  className="px-3 py-2.5 bg-[#faf9f6] border border-[#d6cec0] rounded-xl min-h-[42px]"
+                >
+                  <option value="b2c_customer">B2C Customer</option>
+                  <option value="b2b_customer">B2B Customer</option>
+                  <option value="supplier">Supplier</option>
+                  <option value="agent">Agent</option>
+                  <option value="peer_seller">Peer Seller (P2P)</option>
+                </select>
+                <input
+                  type="text"
+                  value={newUserTown}
+                  onChange={(e) => setNewUserTown(e.target.value)}
+                  placeholder="Town / Subcity"
+                  className="px-3 py-2.5 bg-[#faf9f6] border border-[#d6cec0] rounded-xl min-h-[42px]"
+                />
+                <input
+                  type="text"
+                  value={newUserBusinessName}
+                  onChange={(e) => setNewUserBusinessName(e.target.value)}
+                  placeholder="Business Name (optional)"
+                  className="px-3 py-2.5 bg-[#faf9f6] border border-[#d6cec0] rounded-xl min-h-[42px]"
+                />
+                <select
+                  value={newUserLang}
+                  onChange={(e) => setNewUserLang(e.target.value as LanguageCode)}
+                  className="px-3 py-2.5 bg-[#faf9f6] border border-[#d6cec0] rounded-xl min-h-[42px]"
+                >
+                  <option value="om">Afaan Oromoo (om)</option>
+                  <option value="am">አማርኛ (am)</option>
+                  <option value="en">English (en)</option>
+                </select>
+                <label className="flex items-center gap-2 px-3 py-2 bg-[#faf9f6] border border-[#d6cec0] rounded-xl cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newUserVerifyNow}
+                    onChange={(e) => setNewUserVerifyNow(e.target.checked)}
+                    className="w-4 h-4 accent-[#006B3F]"
+                  />
+                  <span className="font-semibold text-[#143521]">Mark VERIFIED immediately</span>
+                </label>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="px-5 py-2.5 rounded-xl bg-[#006B3F] hover:bg-[#005532] text-white font-bold min-h-[44px]"
+                >
+                  Create & Activate User
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateUserForm(false)}
+                  className="px-4 py-2.5 rounded-xl bg-[#faf9f6] border border-[#d6cec0] text-[#5d6a60] font-bold min-h-[44px]"
+                >
+                  Cancel
+                </button>
+              </div>
+
+              {createdUserCreds && (
+                <div className="p-3 rounded-xl bg-[#ecf7ed] border border-[#c4e4c8] text-[#143521] space-y-1">
+                  <div className="font-bold">Account Ready — Share Securely With User</div>
+                  <div>
+                    User: <strong>{createdUserCreds.displayName}</strong> ({createdUserCreds.role})
+                  </div>
+                  <div>
+                    Login Email / ID:{' '}
+                    <code className="px-1.5 py-0.5 bg-white rounded border border-[#c4e4c8] font-mono-numbers">
+                      {createdUserCreds.loginEmail}
+                    </code>
+                  </div>
+                  <div>
+                    Temporary Password:{' '}
+                    <code className="px-1.5 py-0.5 bg-white rounded border border-[#c4e4c8] font-mono-numbers">
+                      {createdUserCreds.temporaryPassword}
+                    </code>
+                  </div>
+                </div>
+              )}
+            </form>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {users
@@ -2526,8 +2806,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </span>
                       </div>
                     </div>
-                    <div className="text-[#256338] font-bold uppercase text-[11px] mb-1">
-                      {u.account.role} {u.account.referralCode ? `· ${u.account.referralCode}` : ''}
+                    <div className="text-[#256338] font-bold uppercase text-[11px] mb-1 flex flex-wrap items-center gap-1.5">
+                      <span>{u.account.role} {u.account.referralCode ? `· ${u.account.referralCode}` : ''}</span>
+                      {u.account.requestedRole && u.account.requestedRole !== u.account.role && (
+                        <span className="px-2 py-0.5 rounded bg-[#fef3c7] text-[#92400e] text-[10px] font-bold">
+                          Requested: {u.account.requestedRole}
+                        </span>
+                      )}
                     </div>
                     {u.pii && (
                       <div className="text-[#5d6a60] space-y-0.5">
@@ -2609,6 +2894,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           className="px-3 py-2 font-bold text-[#991b1b] bg-[#fee2e2] hover:bg-[#fecaca] rounded-lg"
                         >
                           {lang === 'om' ? 'Haqi' : lang === 'am' ? 'ውድቅ አድርግ' : 'Reject'}
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {u.pii?.email && !u.pii.email.endsWith('.local') && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleResetOrUnlockUser(u, 'reset_password')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#f4f1ea] hover:bg-[#e8e1d3] text-[#143521] border border-[#d6cec0] font-bold text-[11px]"
+                          >
+                            <KeyRound className="w-3 h-3" />
+                            <span>Send Password Reset</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleResetOrUnlockUser(u, 'unlock_activate')}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#ecf7ed] hover:bg-[#dbf0de] text-[#1e582e] border border-[#c4e4c8] font-bold text-[11px]"
+                        >
+                          <ShieldCheck className="w-3 h-3" />
+                          <span>Unlock & Activate</span>
                         </button>
                       </div>
 

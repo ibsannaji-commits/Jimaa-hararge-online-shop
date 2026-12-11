@@ -27,7 +27,7 @@ service firebase.storage {
     // Readable and deletable strictly by SUPER_ADMIN ONLY (never public, never exposed in Seller Profile).
     match /identity_docs/{userId}/{fileName} {
       allow read: if isSuperAdmin();
-      allow create, update: if isVerifiedUser()
+      allow create, update: if isSignedIn()
         && request.auth.uid == userId
         && request.resource != null
         && request.resource.size <= 5 * 1024 * 1024
@@ -36,10 +36,10 @@ service firebase.storage {
     }
 
     // Registration Telebirr screenshot proofs stored in a private path.
-    // Only the owning user and SUPER_ADMIN can read; only verified owner can upload images <= 5 MB.
+    // Only the owning user and SUPER_ADMIN can read; only owning user can upload images <= 5 MB.
     match /registration_proofs/{userId}/{fileName} {
       allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
-      allow create, update: if isVerifiedUser()
+      allow create, update: if isSignedIn()
         && request.auth.uid == userId
         && request.resource != null
         && request.resource.size <= 5 * 1024 * 1024

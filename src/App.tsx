@@ -7,6 +7,7 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { LanguageCode, OrderType, Product } from './types';
 import { fetchMarketplaceProducts } from './services/marketplaceService';
 import { testFirebaseConnection } from './lib/firebase';
+import { useAuth } from './contexts/AuthContext';
 import { Header, AppTab } from './components/Header';
 import { Hero } from './components/Hero';
 import { ShopPage } from './components/ShopPage';
@@ -61,10 +62,23 @@ function RouteLoadingFallback({ lang }: { lang: LanguageCode }) {
 }
 
 export default function App() {
+  const { profile } = useAuth();
   const [currentTab, setCurrentTab] = useState<AppTab>('retail');
   const [lang, setLang] = useState<LanguageCode>('om');
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [syncedLangUid, setSyncedLangUid] = useState<string | null>(null);
+
+  useEffect(() => {
+    const uid = profile?.account.uid || null;
+    const pref = profile?.account.preferredLang;
+    if (uid && pref && uid !== syncedLangUid) {
+      setLang(pref);
+      setSyncedLangUid(uid);
+    } else if (!uid && syncedLangUid) {
+      setSyncedLangUid(null);
+    }
+  }, [profile?.account.uid, profile?.account.preferredLang, syncedLangUid]);
 
   // Order modal state
   const [orderModalOpen, setOrderModalOpen] = useState(false);
@@ -265,6 +279,7 @@ export default function App() {
               onOpenWallet={(tab) => openWalletModal(tab || 'wallet')}
               onOpenPlans={() => setCurrentTab('plans')}
               onOpenLegal={(docTab) => openLegalModal(docTab)}
+              onChangeLang={(next) => setLang(next)}
             />
           )}
 

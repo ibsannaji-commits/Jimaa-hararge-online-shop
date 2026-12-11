@@ -15,6 +15,7 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, getBlob } from 'firebase/storage';
+import { sendPasswordResetEmail } from 'firebase/auth';
 import {
   db,
   auth,
@@ -22,7 +23,13 @@ import {
   SUPER_ADMIN_EMAIL,
   OperationType,
   handleFirestoreError,
+  provisionAuthAccountViaSecondaryApp,
 } from '../lib/firebase';
+import {
+  hashIdentityKey,
+  validateEmailInput,
+  validateEthiopianPhoneInput,
+} from '../utils/rateLimiter';
 import {
   Product,
   UserAccount,
@@ -56,6 +63,7 @@ import {
   OrderStatus,
   SalesUnit,
   CommissionRatesConfig,
+  LanguageCode,
 } from '../types';
 import {
   DEFAULT_COMMISSION_RATES,
@@ -187,6 +195,7 @@ export async function fetchUserProfile(uid: string): Promise<DirectoryUserRecord
       referredByCode: rawAcc.referredByCode,
       legalTermsAcceptedAt: rawAcc.legalTermsAcceptedAt ?? null,
       privacyAcceptedAt: rawAcc.privacyAcceptedAt ?? null,
+      preferredLang: (rawAcc.preferredLang as LanguageCode | undefined) || undefined,
       createdAt: tsToIso(rawAcc.createdAt),
       updatedAt: tsToIso(rawAcc.updatedAt),
     };
@@ -357,12 +366,75 @@ export async function loadPrivateProofScreenshotUrl(
   }
 }
 
+export async function checkUniqueIdentityAvailability(params: {
+  uid: string;
+  email?: string;
+  phone?: string;
+}): Promise<{ emailIdentityId: string | null; phoneIdentityId: string | null }> {
+  let emailIdentityId: string | null = null;
+  let phoneIdentityId: string | null = null;
+
+  const cleanEmail = params.email?.trim().toLowerCase() || '';
+  if (cleanEmail && cleanEmail.includes('@')) {
+    const id = await hashIdentityKey('email', cleanEmail);
+    try {
+      const snap = await getDoc(doc(db, 'unique_identities', id));
+      if (snap.exists() && snap.data().ownerUid !== params.uid) {
+        throw new Error(
+          'An account with this email already exists (auth/duplicate-identity). Sign in with your existing account to access or link it.'
+        );
+      }
+      if (!snap.exists()) {
+        emailIdentityId = id;
+      }
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      const msg = err instanceof Error ? err.message : String(err);
+      if (code === 'permission-denied' || msg.toLowerCase().includes('missing or insufficient permissions')) {
+        throw new Error(
+          'An account with this email already exists (auth/duplicate-identity). Sign in with your existing account to access or link it.'
+        );
+      }
+      throw err;
+    }
+  }
+
+  const cleanPhone = params.phone?.trim() || '';
+  if (cleanPhone) {
+    const id = await hashIdentityKey('phone', cleanPhone);
+    try {
+      const snap = await getDoc(doc(db, 'unique_identities', id));
+      if (snap.exists() && snap.data().ownerUid !== params.uid) {
+        throw new Error(
+          'An account with this phone number already exists (auth/duplicate-identity). Sign in with your existing account instead of creating a duplicate.'
+        );
+      }
+      if (!snap.exists()) {
+        phoneIdentityId = id;
+      }
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      const msg = err instanceof Error ? err.message : String(err);
+      if (code === 'permission-denied' || msg.toLowerCase().includes('missing or insufficient permissions')) {
+        throw new Error(
+          'An account with this phone number already exists (auth/duplicate-identity). Sign in with your existing account instead of creating a duplicate.'
+        );
+      }
+      throw err;
+    }
+  }
+
+  return { emailIdentityId, phoneIdentityId };
+}
+
 export async function registerMarketplaceAccount(params: {
   uid: string;
   displayName: string;
   requestedRole: Exclude<UserRole, 'super_admin'>;
   email: string;
   phone: string;
+  preferredLang?: LanguageCode;
+  deferPaymentProof?: boolean;
   businessName?: string;
   businessType?: string;
   licenseNumber?: string;
@@ -385,12 +457,18 @@ export async function registerMarketplaceAccount(params: {
   const isSuperAdminEmail =
     auth.currentUser?.email === SUPER_ADMIN_EMAIL && auth.currentUser?.emailVerified === true;
 
+  const identityLocks = await checkUniqueIdentityAvailability({
+    uid: params.uid,
+    email: params.email,
+    phone: params.phone,
+  });
+
   const settings = await fetchRegistrationSettings();
   const expectedFee = isSuperAdminEmail
     ? 0
     : Number(settings.fees[params.requestedRole] ?? (params.requestedRole === 'agent' ? 0 : 200));
 
-  const requiresPayment = expectedFee > 0;
+  const requiresPayment = !isSuperAdminEmail && !params.deferPaymentProof && expectedFee > 0;
 
   let preparedTx: { txId: string; alreadyOwnedBySameUser: boolean } | null = null;
   let proofId: string | null = null;
@@ -421,11 +499,12 @@ export async function registerMarketplaceAccount(params: {
     );
   }
 
+  // Self-registration ALWAYS starts as b2c_customer; elevated roles wait PENDING for SUPER_ADMIN approval.
+  const assignedRole: UserRole = isSuperAdminEmail ? 'super_admin' : 'b2c_customer';
+
   const approvalStatus: ApprovalStatus = isSuperAdminEmail
     ? 'approved'
-    : requiresPayment
-    ? 'pending'
-    : params.requestedRole === 'b2c_customer'
+    : params.requestedRole === 'b2c_customer' && !requiresPayment
     ? 'approved'
     : 'pending';
 
@@ -461,7 +540,7 @@ export async function registerMarketplaceAccount(params: {
   const userPayload: Record<string, unknown> = {
     uid: params.uid,
     displayName: params.displayName.trim().slice(0, 120),
-    role: isSuperAdminEmail ? 'super_admin' : params.requestedRole,
+    role: assignedRole,
     requestedRole: params.requestedRole,
     approvalStatus,
     accountStatus,
@@ -473,6 +552,7 @@ export async function registerMarketplaceAccount(params: {
     paymentRejectionReason: null,
     legalTermsAcceptedAt: params.legalTermsAcceptedAt || new Date().toISOString(),
     privacyAcceptedAt: params.privacyAcceptedAt || new Date().toISOString(),
+    preferredLang: params.preferredLang || 'om',
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -548,6 +628,23 @@ export async function registerMarketplaceAccount(params: {
 
     batch.set(doc(db, 'users', params.uid), userPayload);
     batch.set(doc(db, 'users', params.uid, 'private', 'pii'), piiPayload);
+
+    if (identityLocks.emailIdentityId) {
+      batch.set(doc(db, 'unique_identities', identityLocks.emailIdentityId), {
+        id: identityLocks.emailIdentityId,
+        kind: 'email',
+        ownerUid: params.uid,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    if (identityLocks.phoneIdentityId) {
+      batch.set(doc(db, 'unique_identities', identityLocks.phoneIdentityId), {
+        id: identityLocks.phoneIdentityId,
+        kind: 'phone',
+        ownerUid: params.uid,
+        updatedAt: serverTimestamp(),
+      });
+    }
 
     // Public non-PII Seller Profile (zero phone, zero email, zero TIN/ID photo)
     if (
@@ -642,7 +739,7 @@ export async function resubmitRegistrationProof(params: {
     });
 
     batch.update(doc(db, 'users', params.uid), {
-      accountStatus: 'PENDING_PAYMENT_REVIEW',
+      requestedRole: params.role,
       latestProofId: proofId,
       paymentRejectionReason: null,
       updatedAt: serverTimestamp(),
@@ -810,6 +907,7 @@ export async function listAllUsersForAdmin(): Promise<DirectoryUserRecord[]> {
         referredByCode: data.referredByCode,
         legalTermsAcceptedAt: data.legalTermsAcceptedAt ?? null,
         privacyAcceptedAt: data.privacyAcceptedAt ?? null,
+        preferredLang: (data.preferredLang as LanguageCode | undefined) || undefined,
         createdAt: tsToIso(data.createdAt),
         updatedAt: tsToIso(data.updatedAt),
       };
@@ -855,18 +953,41 @@ export async function adminUpdateUserApproval(
 ): Promise<void> {
   const path = `users/${uid}`;
   try {
+    const userSnap = await getDoc(doc(db, 'users', uid));
+    const currentData = userSnap.exists() ? userSnap.data() : null;
+    const promotedRole: UserRole | undefined =
+      role ||
+      (approvalStatus === 'approved' && currentData?.requestedRole
+        ? (currentData.requestedRole as UserRole)
+        : undefined);
+
     const payload: Record<string, unknown> = {
       approvalStatus,
       updatedAt: serverTimestamp(),
     };
-    if (role) payload.role = role;
+    if (promotedRole) {
+      payload.role = promotedRole;
+    }
+    if (approvalStatus === 'approved') {
+      payload.accountStatus = 'ACTIVE';
+      payload.isSuspended = false;
+      payload.suspendedReason = null;
+      payload.paymentRejectionReason = null;
+      if (promotedRole === 'agent' && !currentData?.referralCode) {
+        const cleanPrefix =
+          String(currentData?.displayName || 'JH')
+            .replace(/[^a-zA-Z0-9]/g, '')
+            .slice(0, 4)
+            .toUpperCase() || 'JH';
+        payload.referralCode = `AGT-${cleanPrefix}-${uid.slice(0, 4).toUpperCase()}`;
+      }
+    }
     await updateDoc(doc(db, 'users', uid), payload);
 
-    // Sync public non-PII agent referral lookup if approving an agent
     if (approvalStatus === 'approved') {
-      const userSnap = await getDoc(doc(db, 'users', uid));
-      if (userSnap.exists()) {
-        const u = userSnap.data();
+      const updatedSnap = await getDoc(doc(db, 'users', uid));
+      if (updatedSnap.exists()) {
+        const u = updatedSnap.data();
         if (u.role === 'agent' && u.referralCode) {
           await setDoc(doc(db, 'agent_codes', String(u.referralCode).toUpperCase()), {
             code: String(u.referralCode).toUpperCase(),
@@ -875,11 +996,423 @@ export async function adminUpdateUserApproval(
             updatedAt: serverTimestamp(),
           });
         }
+        if (u.role === 'supplier' || u.role === 'peer_seller' || u.role === 'agent') {
+          const spRef = doc(db, 'seller_profiles', uid);
+          const spSnap = await getDoc(spRef);
+          if (spSnap.exists()) {
+            await updateDoc(spRef, {
+              role: u.role,
+              updatedAt: serverTimestamp(),
+            });
+          } else {
+            await setDoc(spRef, {
+              uid,
+              displayName: String(u.displayName || 'Seller').slice(0, 120),
+              role: u.role,
+              businessType: u.businessType ?? null,
+              town: 'Booke',
+              productsSupplied: [],
+              verificationStatus: u.verificationStatus || 'UNVERIFIED',
+              averageRating: 0,
+              ratingCount: 0,
+              completedOrdersCount: 0,
+              isActive: true,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          }
+        }
       }
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
+}
+
+/**
+ * Updates only the signed-in user's own safe profile fields and private PII.
+ * Role, approvalStatus, verificationStatus, accountStatus, and isSuspended are never modified here.
+ */
+export async function updateMyAccountProfile(params: {
+  uid: string;
+  displayName: string;
+  phone?: string;
+  previousPhone?: string;
+  town?: string;
+  preferredLang: LanguageCode;
+  businessName?: string;
+  address?: string;
+  payoutAccount?: string;
+}): Promise<void> {
+  const cleanName = params.displayName.trim().slice(0, 120);
+  if (!cleanName) {
+    throw new Error('Display name is required.');
+  }
+  let normalizedPhone = '';
+  if (params.phone?.trim()) {
+    const check = validateEthiopianPhoneInput(params.phone, params.preferredLang);
+    if (!check.valid) {
+      throw new Error(check.error || 'Enter a valid phone number.');
+    }
+    normalizedPhone = check.normalized;
+  }
+
+  const prevNormPhone = params.previousPhone?.trim() || '';
+  const phoneChanged = Boolean(normalizedPhone && normalizedPhone !== prevNormPhone);
+  if (phoneChanged) {
+    await checkUniqueIdentityAvailability({ uid: params.uid, phone: normalizedPhone });
+  }
+
+  const path = `users/${params.uid}`;
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'users', params.uid), {
+      displayName: cleanName,
+      preferredLang: params.preferredLang,
+      updatedAt: serverTimestamp(),
+    });
+
+    const piiUpdate: Record<string, unknown> = {
+      uid: params.uid,
+      updatedAt: serverTimestamp(),
+    };
+    if (normalizedPhone) piiUpdate.phone = normalizedPhone.slice(0, 32);
+    if (params.town !== undefined) piiUpdate.town = params.town.trim().slice(0, 100);
+    if (params.businessName !== undefined) piiUpdate.businessName = params.businessName.trim().slice(0, 140);
+    if (params.address !== undefined) piiUpdate.address = params.address.trim().slice(0, 250);
+    if (params.payoutAccount !== undefined) piiUpdate.payoutAccount = params.payoutAccount.trim().slice(0, 140);
+
+    batch.set(doc(db, 'users', params.uid, 'private', 'pii'), piiUpdate, { merge: true });
+
+    if (phoneChanged && normalizedPhone) {
+      const newPhoneId = await hashIdentityKey('phone', normalizedPhone);
+      batch.set(doc(db, 'unique_identities', newPhoneId), {
+        id: newPhoneId,
+        kind: 'phone',
+        ownerUid: params.uid,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    await batch.commit();
+
+    if (phoneChanged && prevNormPhone) {
+      try {
+        const oldPhoneId = await hashIdentityKey('phone', prevNormPhone);
+        await deleteDoc(doc(db, 'unique_identities', oldPhoneId));
+      } catch {
+        // Non-fatal cleanup
+      }
+    }
+
+    try {
+      const spRef = doc(db, 'seller_profiles', params.uid);
+      const spSnap = await getDoc(spRef);
+      if (spSnap.exists()) {
+        await updateDoc(spRef, {
+          displayName: (params.businessName?.trim() || cleanName).slice(0, 120),
+          ...(params.town?.trim() ? { town: params.town.trim().slice(0, 100) } : {}),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    } catch {
+      // Non-fatal sync
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+/**
+ * Allows an active B2C customer to submit a role upgrade request (SUPPLIER, AGENT, B2B_CUSTOMER, PEER_SELLER)
+ * without touching their current role field; stays PENDING until SUPER_ADMIN approves.
+ */
+export async function submitRoleUpgradeRequest(params: {
+  uid: string;
+  applicantName: string;
+  requestedRole: Exclude<UserRole, 'super_admin' | 'b2c_customer'>;
+  businessName?: string;
+  businessType?: string;
+  licenseNumber?: string;
+  town?: string;
+  payoutAccount?: string;
+  transactionId?: string;
+  paymentDateTime?: string;
+  amountPaidETB?: number;
+  screenshotFile?: File | null;
+}): Promise<void> {
+  const settings = await fetchRegistrationSettings();
+  const expectedFee = Number(
+    settings.fees[params.requestedRole] ?? (params.requestedRole === 'agent' ? 0 : 200)
+  );
+  const requiresPayment = expectedFee > 0;
+
+  let preparedTx: { txId: string; alreadyOwnedBySameUser: boolean } | null = null;
+  let proofId: string | null = null;
+  let uploadedScreenshot: { screenshotPath: string; screenshotUrl: string } | null = null;
+
+  if (requiresPayment) {
+    if (!params.transactionId?.trim()) {
+      throw new Error('Telebirr Transaction ID is required.');
+    }
+    const paidAmount = Number(params.amountPaidETB);
+    if (!Number.isFinite(paidAmount) || paidAmount < expectedFee) {
+      throw new Error(`Minimum required registration fee is ${expectedFee} ETB.`);
+    }
+    if (!params.screenshotFile) {
+      throw new Error('Please upload your Telebirr payment screenshot.');
+    }
+    validateProofImageFile(params.screenshotFile);
+    preparedTx = await prepareUniqueTxIdRecord(params.transactionId, params.uid);
+    proofId = generateId('prf');
+    uploadedScreenshot = await uploadRegistrationScreenshot(params.uid, proofId, params.screenshotFile);
+  }
+
+  const path = `users/${params.uid}`;
+  try {
+    const batch = writeBatch(db);
+    if (requiresPayment && preparedTx && proofId && uploadedScreenshot) {
+      const txRef = doc(db, 'used_tx_ids', preparedTx.txId);
+      if (preparedTx.alreadyOwnedBySameUser) {
+        batch.update(txRef, { proofId });
+      } else {
+        batch.set(txRef, {
+          txId: preparedTx.txId,
+          ownerUid: params.uid,
+          proofId,
+          createdAt: serverTimestamp(),
+        });
+      }
+      batch.set(doc(db, 'registration_proofs', proofId), {
+        id: proofId,
+        uid: params.uid,
+        applicantName: params.applicantName.trim().slice(0, 120),
+        role: params.requestedRole,
+        expectedFeeETB: expectedFee,
+        amountPaidETB: Number(params.amountPaidETB),
+        transactionId: preparedTx.txId,
+        paymentDateTime: (params.paymentDateTime || new Date().toISOString()).trim().slice(0, 64),
+        telebirrNumber: settings.telebirrNumber.trim().slice(0, 32),
+        screenshotPath: uploadedScreenshot.screenshotPath,
+        screenshotUrl: uploadedScreenshot.screenshotUrl,
+        status: 'PENDING_PAYMENT_REVIEW',
+        rejectionReason: null,
+        reviewedByUid: null,
+        reviewedByName: null,
+        reviewedAt: null,
+        decisionHistory: [],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    const userUpdate: Record<string, unknown> = {
+      requestedRole: params.requestedRole,
+      ...(params.businessType ? { businessType: params.businessType.slice(0, 80) } : {}),
+      ...(proofId ? { latestProofId: proofId, paymentRejectionReason: null } : {}),
+      updatedAt: serverTimestamp(),
+    };
+    batch.update(doc(db, 'users', params.uid), userUpdate);
+
+    const piiPatch: Record<string, unknown> = {
+      uid: params.uid,
+      updatedAt: serverTimestamp(),
+    };
+    if (params.businessName?.trim()) piiPatch.businessName = params.businessName.trim().slice(0, 140);
+    if (params.businessType?.trim()) piiPatch.businessType = params.businessType.trim().slice(0, 80);
+    if (params.licenseNumber?.trim()) piiPatch.licenseNumber = params.licenseNumber.trim().slice(0, 80);
+    if (params.town?.trim()) piiPatch.town = params.town.trim().slice(0, 100);
+    if (params.payoutAccount?.trim()) piiPatch.payoutAccount = params.payoutAccount.trim().slice(0, 140);
+    batch.set(doc(db, 'users', params.uid, 'private', 'pii'), piiPatch, { merge: true });
+
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+/**
+ * SUPER_ADMIN assisted onboarding: creates a Firebase Auth login + Firestore profile/PII
+ * using an isolated secondary Firebase App so the Admin stays logged in.
+ */
+export async function adminProvisionUserAccount(params: {
+  displayName: string;
+  email?: string;
+  password: string;
+  phone?: string;
+  town?: string;
+  role: Exclude<UserRole, 'super_admin'>;
+  businessName?: string;
+  businessType?: string;
+  preferredLang?: LanguageCode;
+  verifyImmediately?: boolean;
+}): Promise<{ uid: string; loginEmail: string; temporaryPassword: string }> {
+  const cleanName = params.displayName.trim().slice(0, 120);
+  if (!cleanName) throw new Error('Full name is required.');
+  if (!params.password || params.password.length < 6) {
+    throw new Error('Initial password must be at least 6 characters.');
+  }
+
+  let normalizedPhone = '';
+  if (params.phone?.trim()) {
+    const check = validateEthiopianPhoneInput(params.phone, params.preferredLang || 'en');
+    if (!check.valid) throw new Error(check.error || 'Invalid phone number.');
+    normalizedPhone = check.normalized;
+  }
+
+  let loginEmail = '';
+  if (params.email?.trim()) {
+    const eCheck = validateEmailInput(params.email, params.preferredLang || 'en');
+    if (!eCheck.valid) throw new Error(eCheck.error || 'Invalid email address.');
+    loginEmail = eCheck.normalized;
+  } else if (normalizedPhone) {
+    const digits = normalizedPhone.replace(/\D/g, '');
+    loginEmail = `u${digits}@account.jimaahararge.local`;
+  } else {
+    throw new Error('Provide either an email address or a phone number for the new account.');
+  }
+
+  const provisioned = await provisionAuthAccountViaSecondaryApp({
+    email: loginEmail,
+    password: params.password,
+    displayName: cleanName,
+  });
+
+  const uid = provisioned.uid;
+  const referralCode =
+    params.role === 'agent'
+      ? `AGT-${cleanName.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase() || 'JH'}-${uid.slice(0, 4).toUpperCase()}`
+      : undefined;
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'users', uid), {
+    uid,
+    displayName: cleanName,
+    role: params.role,
+    requestedRole: params.role,
+    approvalStatus: 'approved',
+    accountStatus: 'ACTIVE',
+    verificationStatus: params.verifyImmediately ? 'VERIFIED' : 'UNVERIFIED',
+    verificationReason: params.verifyImmediately ? 'Verified during Admin assisted onboarding' : null,
+    verificationUpdatedAt: params.verifyImmediately ? new Date().toISOString() : null,
+    businessType: params.businessType?.trim().slice(0, 80) || 'individual_buyer',
+    isSuspended: false,
+    latestProofId: null,
+    paymentRejectionReason: null,
+    preferredLang: params.preferredLang || 'om',
+    legalTermsAcceptedAt: new Date().toISOString(),
+    privacyAcceptedAt: new Date().toISOString(),
+    ...(referralCode ? { referralCode } : {}),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'users', uid, 'private', 'pii'), {
+    uid,
+    email: loginEmail,
+    ...(normalizedPhone ? { phone: normalizedPhone } : {}),
+    ...(params.businessName?.trim() ? { businessName: params.businessName.trim().slice(0, 140) } : {}),
+    ...(params.businessType?.trim() ? { businessType: params.businessType.trim().slice(0, 80) } : {}),
+    ...(params.town?.trim() ? { town: params.town.trim().slice(0, 100) } : {}),
+    updatedAt: serverTimestamp(),
+  });
+
+  const emailHash = await hashIdentityKey('email', loginEmail);
+  batch.set(doc(db, 'unique_identities', emailHash), {
+    id: emailHash,
+    kind: 'email',
+    ownerUid: uid,
+    updatedAt: serverTimestamp(),
+  });
+
+  if (normalizedPhone) {
+    const phoneHash = await hashIdentityKey('phone', normalizedPhone);
+    batch.set(doc(db, 'unique_identities', phoneHash), {
+      id: phoneHash,
+      kind: 'phone',
+      ownerUid: uid,
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  if (params.role === 'supplier' || params.role === 'peer_seller' || params.role === 'agent') {
+    batch.set(doc(db, 'seller_profiles', uid), {
+      uid,
+      displayName: (params.businessName?.trim() || cleanName).slice(0, 120),
+      role: params.role,
+      businessType: params.businessType?.trim().slice(0, 80) || null,
+      town: (params.town?.trim() || 'Booke').slice(0, 100),
+      productsSupplied: [],
+      verificationStatus: params.verifyImmediately ? 'VERIFIED' : 'UNVERIFIED',
+      averageRating: 0,
+      ratingCount: 0,
+      completedOrdersCount: 0,
+      isActive: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  if (params.role === 'agent' && referralCode) {
+    batch.set(doc(db, 'agent_codes', referralCode), {
+      code: referralCode,
+      agentId: uid,
+      agentDisplayName: cleanName,
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  await batch.commit();
+  return { uid, loginEmail, temporaryPassword: params.password };
+}
+
+/**
+ * SUPER_ADMIN recovery tool: sends password reset email (when valid real email exists)
+ * and/or unlocks, unsuspends, and activates an existing user's account.
+ */
+export async function adminResetOrUnlockUserAccess(params: {
+  uid: string;
+  email?: string;
+  sendPasswordReset?: boolean;
+  unlockAccount?: boolean;
+  roleToSet?: Exclude<UserRole, 'super_admin'>;
+}): Promise<{ resetEmailSent: boolean }> {
+  let resetEmailSent = false;
+  if (
+    params.sendPasswordReset &&
+    params.email &&
+    params.email.includes('@') &&
+    !params.email.endsWith('.local')
+  ) {
+    await sendPasswordResetEmail(auth, params.email.trim().toLowerCase());
+    resetEmailSent = true;
+  }
+
+  if (params.unlockAccount || params.roleToSet) {
+    const path = `users/${params.uid}`;
+    try {
+      const patch: Record<string, unknown> = {
+        updatedAt: serverTimestamp(),
+      };
+      if (params.unlockAccount) {
+        patch.accountStatus = 'ACTIVE';
+        patch.approvalStatus = 'approved';
+        patch.isSuspended = false;
+        patch.suspendedReason = null;
+        patch.suspendedAt = null;
+        patch.paymentRejectionReason = null;
+      }
+      if (params.roleToSet) {
+        patch.role = params.roleToSet;
+        patch.requestedRole = params.roleToSet;
+      }
+      await updateDoc(doc(db, 'users', params.uid), patch);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  }
+
+  return { resetEmailSent };
 }
 
 export async function adminAssignAgentToCustomer(

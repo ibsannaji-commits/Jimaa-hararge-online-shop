@@ -114,7 +114,7 @@ service cloud.firestore {
           'accountStatus', 'verificationStatus', 'verificationReason', 'verificationUpdatedAt',
           'businessType', 'latestProofId', 'paymentRejectionReason',
           'isSuspended', 'suspendedReason', 'suspendedAt',
-          'agentId', 'referralCode', 'referredByCode',
+          'agentId', 'referralCode', 'referredByCode', 'preferredLang',
           'legalTermsAcceptedAt', 'privacyAcceptedAt',
           'createdAt', 'updatedAt'
         ])
@@ -136,9 +136,19 @@ service cloud.firestore {
         && (!('agentId' in data) || data.agentId == null || isValidId(data.agentId))
         && (!('referralCode' in data) || (data.referralCode is string && data.referralCode.size() <= 32))
         && (!('referredByCode' in data) || (data.referredByCode is string && data.referredByCode.size() <= 32))
+        && (!('preferredLang' in data) || data.preferredLang in ['om', 'am', 'en'])
         && (!('legalTermsAcceptedAt' in data) || data.legalTermsAcceptedAt == null || (data.legalTermsAcceptedAt is string && data.legalTermsAcceptedAt.size() <= 64))
         && (!('privacyAcceptedAt' in data) || data.privacyAcceptedAt == null || (data.privacyAcceptedAt is string && data.privacyAcceptedAt.size() <= 64))
         && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUniqueIdentity(data) {
+      return data.keys().hasAll(['id', 'kind', 'ownerUid', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'kind', 'ownerUid', 'updatedAt'])
+        && isValidId(data.id)
+        && data.kind in ['email', 'phone']
+        && isValidId(data.ownerUid)
         && data.updatedAt is timestamp;
     }
 
@@ -824,18 +834,37 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Unique Telebirr Transaction ID registry (blocks duplicate TxIDs across accounts)
-    match /used_tx_ids/{txId} {
-      allow get: if isValidId(txId) && isVerifiedUser()
+    // Unique Email & Phone Hash Registry (prevents duplicate accounts per person)
+    match /unique_identities/{identityId} {
+      allow get: if isValidId(identityId) && isSignedIn()
         && (resource == null || existing().ownerUid == request.auth.uid || isAdmin());
       allow list: if false;
-      allow create: if isValidId(txId) && isVerifiedUser()
+      allow create: if isValidId(identityId) && isSignedIn()
+        && isValidUniqueIdentity(incoming())
+        && incoming().id == identityId
+        && incoming().updatedAt == request.time
+        && !exists(/databases/$(database)/documents/unique_identities/$(identityId))
+        && (incoming().ownerUid == request.auth.uid || isAdmin());
+      allow update: if isValidId(identityId) && isAdmin()
+        && isValidUniqueIdentity(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(identityId) && isSignedIn()
+        && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // Unique Telebirr Transaction ID registry (blocks duplicate TxIDs across accounts)
+    match /used_tx_ids/{txId} {
+      allow get: if isValidId(txId) && isSignedIn()
+        && (resource == null || existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if false;
+      allow create: if isValidId(txId) && isSignedIn()
         && isValidUsedTxId(incoming())
         && incoming().txId == txId
         && incoming().ownerUid == request.auth.uid
         && incoming().createdAt == request.time
         && !exists(/databases/$(database)/documents/used_tx_ids/$(txId));
-      allow update: if isValidId(txId) && isVerifiedUser()
+      allow update: if isValidId(txId) && isSignedIn()
         && isValidUsedTxId(incoming())
         && existing().ownerUid == request.auth.uid
         && incoming().ownerUid == existing().ownerUid
@@ -848,7 +877,7 @@ service cloud.firestore {
     match /registration_proofs/{proofId} {
       allow get: if isValidId(proofId) && isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
-      allow create: if isValidId(proofId) && isVerifiedUser()
+      allow create: if isValidId(proofId) && isSignedIn()
         && isValidRegistrationProof(incoming())
         && incoming().id == proofId
         && incoming().uid == request.auth.uid
@@ -871,7 +900,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
-      allow create: if isValidId(userId) && isVerifiedUser()
+      allow create: if isValidId(userId) && isSignedIn()
         && isValidUserAccount(incoming())
         && incoming().uid == userId
         && (!('isSuspended' in incoming()) || incoming().isSuspended == false)
@@ -881,28 +910,34 @@ service cloud.firestore {
           isAdmin() ||
           (
             isOwner(userId) &&
-            incoming().role in ['supplier', 'agent', 'b2b_customer', 'b2c_customer', 'peer_seller'] &&
+            incoming().role == 'b2c_customer' &&
+            incoming().legalTermsAcceptedAt is string &&
+            incoming().privacyAcceptedAt is string &&
             (!('verificationStatus' in incoming()) || incoming().verificationStatus == 'UNVERIFIED') &&
             (
               (
-                roleFeeAmount(incoming().role) > 0 &&
                 incoming().accountStatus == 'PENDING_PAYMENT_REVIEW' &&
                 incoming().approvalStatus == 'pending' &&
                 incoming().latestProofId is string &&
                 existsAfter(/databases/$(database)/documents/registration_proofs/$(incoming().latestProofId))
               ) ||
               (
-                roleFeeAmount(incoming().role) == 0 &&
                 incoming().accountStatus == 'ACTIVE' &&
                 (
-                  (incoming().role == 'b2c_customer' && incoming().approvalStatus == 'approved') ||
-                  (incoming().role in ['supplier', 'agent', 'b2b_customer', 'peer_seller'] && incoming().approvalStatus == 'pending')
+                  (
+                    (!('requestedRole' in incoming()) || incoming().requestedRole == 'b2c_customer') &&
+                    incoming().approvalStatus == 'approved'
+                  ) ||
+                  (
+                    incoming().requestedRole in ['supplier', 'agent', 'b2b_customer', 'peer_seller'] &&
+                    incoming().approvalStatus == 'pending'
+                  )
                 )
               )
             )
           )
         );
-      allow update: if isValidId(userId) && isVerifiedUser()
+      allow update: if isValidId(userId) && isSignedIn()
         && isValidUserAccount(incoming())
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
@@ -913,24 +948,19 @@ service cloud.firestore {
             isOwner(userId) &&
             incoming().role == existing().role &&
             incoming().approvalStatus == existing().approvalStatus &&
+            (!('accountStatus' in existing()) || incoming().accountStatus == existing().accountStatus) &&
             (!('verificationStatus' in existing()) || incoming().verificationStatus == existing().verificationStatus) &&
             (!('isSuspended' in existing()) || incoming().isSuspended == existing().isSuspended) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'businessType', 'preferredLang',
+              'referralCode', 'referredByCode', 'requestedRole',
+              'latestProofId', 'paymentRejectionReason',
+              'legalTermsAcceptedAt', 'privacyAcceptedAt', 'updatedAt'
+            ]) &&
             (
-              (
-                (!('accountStatus' in existing()) || existing().accountStatus == 'ACTIVE') &&
-                incoming().diff(existing()).affectedKeys().hasOnly([
-                  'displayName', 'businessType', 'referralCode', 'referredByCode',
-                  'legalTermsAcceptedAt', 'privacyAcceptedAt', 'updatedAt'
-                ])
-              ) ||
-              (
-                existing().accountStatus == 'PAYMENT_REJECTED' &&
-                incoming().accountStatus == 'PENDING_PAYMENT_REVIEW' &&
-                incoming().paymentRejectionReason == null &&
-                incoming().latestProofId is string &&
-                existsAfter(/databases/$(database)/documents/registration_proofs/$(incoming().latestProofId)) &&
-                incoming().diff(existing()).affectedKeys().hasOnly(['accountStatus', 'latestProofId', 'paymentRejectionReason', 'updatedAt'])
-              )
+              !('latestProofId' in incoming().diff(existing()).affectedKeys()) ||
+              incoming().latestProofId == null ||
+              existsAfter(/databases/$(database)/documents/registration_proofs/$(incoming().latestProofId))
             )
           )
         );
@@ -940,7 +970,7 @@ service cloud.firestore {
       match /private/{docId} {
         allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
         allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
-        allow create, update: if isValidId(userId) && isValidId(docId) && isVerifiedUser()
+        allow create, update: if isValidId(userId) && isValidId(docId) && isSignedIn()
           && (isOwner(userId) || isAdmin())
           && isValidUserPII(incoming())
           && incoming().uid == userId
@@ -2547,7 +2577,7 @@ service cloud.firestore {
     // Zero PII: phone, email, TIN, and ID photos stay strictly outside this collection.
     match /seller_profiles/{sellerId} {
       allow get, list: if true;
-      allow create: if isValidId(sellerId) && isVerifiedUser()
+      allow create: if isValidId(sellerId) && isSignedIn()
         && isValidSellerProfile(incoming())
         && incoming().uid == sellerId
         && incoming().createdAt == request.time
@@ -2562,7 +2592,7 @@ service cloud.firestore {
             incoming().completedOrdersCount == 0
           )
         );
-      allow update: if isValidId(sellerId) && isVerifiedUser()
+      allow update: if isValidId(sellerId) && isSignedIn()
         && isValidSellerProfile(incoming())
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt

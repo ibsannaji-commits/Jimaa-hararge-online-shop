@@ -1,6 +1,15 @@
-import { initializeApp } from 'firebase/app';
+import { initializeApp, getApps, getApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
-import { getAuth, GoogleAuthProvider, User } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  getAuth,
+  GoogleAuthProvider,
+  inMemoryPersistence,
+  setPersistence,
+  signOut as firebaseSignOut,
+  updateProfile,
+  User,
+} from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -28,6 +37,38 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const SUPER_ADMIN_EMAIL = 'ibsannaji@gmail.com';
+
+/**
+ * Creates a Firebase Auth email/password user in an isolated secondary Firebase app
+ * with inMemoryPersistence so Super Admin's active session is never disturbed.
+ */
+export async function provisionAuthAccountViaSecondaryApp(params: {
+  email: string;
+  password: string;
+  displayName: string;
+}): Promise<{ uid: string; email: string }> {
+  const appName = 'AdminProvisionHelper';
+  const secondaryApp = getApps().some((a) => a.name === appName)
+    ? getApp(appName)
+    : initializeApp(firebaseConfig, appName);
+  const secondaryAuth = getAuth(secondaryApp);
+  await setPersistence(secondaryAuth, inMemoryPersistence);
+  try {
+    const cred = await createUserWithEmailAndPassword(
+      secondaryAuth,
+      params.email.trim().toLowerCase(),
+      params.password
+    );
+    if (params.displayName.trim()) {
+      await updateProfile(cred.user, { displayName: params.displayName.trim().slice(0, 120) });
+    }
+    const uid = cred.user.uid;
+    const email = cred.user.email || params.email.trim().toLowerCase();
+    return { uid, email };
+  } finally {
+    await firebaseSignOut(secondaryAuth).catch(() => {});
+  }
+}
 
 export function isAuthUserVerified(user: User | null | undefined): boolean {
   return Boolean(user && (user.emailVerified || user.phoneNumber));
